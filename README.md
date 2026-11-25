@@ -105,7 +105,7 @@ The new way:
 # AI Usage
 Some of the code in this mod is written with the help of an AI assistant(Hermes Agent, running a DeepSeek model). Here is how it works.
 
-- **What is AI assisted:** Parts of the code, mostly refactoring and the plumbing around it. I describe the design and the constraints, the assistant writes the code, then I review it, compile it, test it and fix whatever it got wrong.
+- **What is AI assisted:** Parts of the code, mostly refactoring and the plumbing around it. I describe the design and the constraints, the assistant writes the code, then I review it, compile it, test it and fix whatever it got wrong. AGENTS.md is written by AI, too.
 - **What is not:** The balance numbers, the config and every in-game behaviour decision are mine. The assistant only helps writing and refactoring the code.
 - **How it gets checked:** Anything AI assisted still has to compile and be played by myself before it ships. The assistant can't launch the game because I haven't allowed that.
 - **Bug reports:** Just like before. If something breaks, put the log or the crash report in an issue, I've been developing FOF for almost 3 years without AI, so I'm still sure that I'm familiar with the way it works.

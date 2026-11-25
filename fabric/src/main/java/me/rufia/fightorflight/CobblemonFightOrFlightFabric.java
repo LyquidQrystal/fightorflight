@@ -25,7 +25,7 @@ public final class CobblemonFightOrFlightFabric implements ModInitializer {
         CobblemonFightOrFlight.init(s -> FabricLoader.getInstance().isModLoaded(s));
         ServerEntityEvents.ENTITY_LOAD.register(new EntityLoadHandler());
         FOFSensors.sensors.forEach((key, sensorType) -> {
-            Registry.register(BuiltInRegistries.SENSOR_TYPE, ResourceLocation.fromNamespaceAndPath(CobblemonFightOrFlight.COBBLEMON_MOD_ID, key), sensorType);
+            Registry.register(BuiltInRegistries.SENSOR_TYPE, ResourceLocation.fromNamespaceAndPath(CobblemonFightOrFlight.MODID, key), sensorType);
         });
     }
 }
