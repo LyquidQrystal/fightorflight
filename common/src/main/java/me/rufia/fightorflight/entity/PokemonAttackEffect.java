@@ -32,7 +32,12 @@ import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 import java.awt.*;
 import java.util.*;
@@ -957,6 +962,167 @@ public class PokemonAttackEffect {
         }
     }
 
+    public static double getDashContactGap(PokemonEntity pokemonEntity, Entity target) {
+        return (pokemonEntity.getBbWidth() + target.getBbWidth()) * 0.5 + 0.15;
+    }
+
+    public static double getHorizontalDistance(Entity from, Entity to) {
+        double dx = to.getX() - from.getX();
+        double dz = to.getZ() - from.getZ();
+        return Math.sqrt(dx * dx + dz * dz);
+    }
+
+    public static Vec3 getDashDirection(PokemonEntity pokemonEntity, LivingEntity target) {
+        double dx = target.getX() - pokemonEntity.getX();
+        double dz = target.getZ() - pokemonEntity.getZ();
+        double length = Math.sqrt(dx * dx + dz * dz);
+        if (length < 1.0E-4) {
+            Vec3 look = pokemonEntity.getLookAngle();
+            double lookLength = Math.sqrt(look.x * look.x + look.z * look.z);
+            return lookLength < 1.0E-4 ? new Vec3(0.0, 0.0, 1.0) : new Vec3(look.x / lookLength, 0.0, look.z / lookLength);
+        }
+        return new Vec3(dx / length, 0.0, dz / length);
+    }
+
+    public static double getDashTravel(PokemonEntity pokemonEntity, LivingEntity target) {
+        return Math.min(CobblemonFightOrFlight.moveConfig().dash_distance, getHorizontalDistance(pokemonEntity, target) - getDashContactGap(pokemonEntity, target));
+    }
+
+    /**
+     * Checks that the target can be reached by a dash. The corridor must be clear enough and the dash must
+     * really cover the distance to the target, otherwise a blocked dash would turn into a long range hit.
+     */
+    public static boolean canDashToTarget(PokemonEntity pokemonEntity, LivingEntity target) {
+        if (pokemonEntity == null || target == null || pokemonEntity.level().isClientSide) {
+            return false;
+        }
+        if (((PokemonInterface) pokemonEntity).isDashing()) {
+            return false;
+        }
+        double horizontal = getHorizontalDistance(pokemonEntity, target);
+        double contactGap = getDashContactGap(pokemonEntity, target);
+        if (horizontal <= contactGap + 0.25 || horizontal > CobblemonFightOrFlight.moveConfig().dash_distance + contactGap) {
+            return false;
+        }
+        double travel = horizontal - contactGap;
+        Vec3 start = pokemonEntity.position().add(0.0, pokemonEntity.getBbHeight() * 0.5, 0.0);
+        Vec3 end = start.add(getDashDirection(pokemonEntity, target).scale(travel));
+        BlockHitResult hitResult = pokemonEntity.level().clip(new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, pokemonEntity));
+        if (hitResult.getType() == HitResult.Type.BLOCK) {
+            double blockedTravel = start.distanceTo(hitResult.getLocation()) - pokemonEntity.getBbWidth() * 0.5;
+            return blockedTravel >= travel - 0.75;
+        }
+        return true;
+    }
+
+    public static boolean startDashAttack(PokemonEntity pokemonEntity, LivingEntity target, Move move) {
+        if (!canDashToTarget(pokemonEntity, target)) {
+            return false;
+        }
+        double travel = getDashTravel(pokemonEntity, target);
+        if (travel < 0.75) {
+            return false;
+        }
+        int fullTicks = Math.max(1, CobblemonFightOrFlight.moveConfig().dash_ticks);
+        double speed = Math.max(0.05, CobblemonFightOrFlight.moveConfig().dash_distance / fullTicks);
+        int ticks = Math.max(1, Math.min(fullTicks, Mth.ceil(travel / speed)));
+        ((PokemonInterface) pokemonEntity).startDash(getDashDirection(pokemonEntity, target), travel, ticks, target, move);
+        return true;
+    }
+
+    public record DashHitResult(boolean hitAny, boolean onceEffectsApplied) {
+    }
+
+    /**
+     * Damages every target inside the dash hit box for the movement of one tick. A target is only hit once
+     * per dash, and the recoil/draining/switch part of the post effect is applied at most once.
+     */
+    public static DashHitResult applyDashDamage(PokemonEntity pokemonEntity, Vec3 from, Vec3 to, Vec3 direction, Move move, Set<UUID> alreadyHit, boolean onceEffectsPending) {
+        if (pokemonEntity == null || move == null || pokemonEntity.level().isClientSide) {
+            return new DashHitResult(false, false);
+        }
+        float radius = PokemonUtils.getDashHitRadius(move);
+        float height = PokemonUtils.getDashHitHeight(move);
+        double feetY = pokemonEntity.getY();
+        AABB searchArea = new AABB(
+                Math.min(from.x, to.x) - radius - 2.0,
+                feetY - 0.5,
+                Math.min(from.z, to.z) - radius - 2.0,
+                Math.max(from.x, to.x) + radius + 2.0,
+                feetY + height,
+                Math.max(from.z, to.z) + radius + 2.0);
+        List<LivingEntity> candidates = pokemonEntity.level().getEntitiesOfClass(LivingEntity.class, searchArea);
+        LivingEntity firstVictim = null;
+        boolean onceApplied = false;
+        for (LivingEntity victim : candidates) {
+            if (!pokemonEntity.isAlive() || pokemonEntity.isRemoved()) {
+                break;
+            }
+            if (victim == pokemonEntity || !victim.isAlive() || victim.isSpectator() || alreadyHit.contains(victim.getUUID())) {
+                continue;
+            }
+            if (!shouldHurtAllyMob(pokemonEntity, victim)) {
+                continue;
+            }
+            double closest = distanceToSegmentXZ(victim.getX(), victim.getZ(), from.x, from.z, to.x, to.z);
+            if (closest > radius + victim.getBbWidth() * 0.5) {
+                continue;
+            }
+            if (victim.getBoundingBox().maxY < feetY - 0.5 || victim.getBoundingBox().minY > feetY + height) {
+                continue;
+            }
+            float damage = calculatePokemonDamage(pokemonEntity, victim, move) * CobblemonFightOrFlight.moveConfig().dash_damage_multiplier;
+            if (damage <= 0.0f) {
+                continue;
+            }
+            boolean hurt = victim.hurt(pokemonEntity.level().damageSources().mobAttack(pokemonEntity), damage);
+            alreadyHit.add(victim.getUUID());
+            if (!hurt) {
+                continue;
+            }
+            if (firstVictim == null) {
+                firstVictim = victim;
+            }
+            PokemonUtils.setHurtByPlayer(pokemonEntity, victim);
+            pokemonEntity.setLastHurtMob(victim);
+            applyOnHitVisualEffect(pokemonEntity, victim, move);
+            makeTypeEffectParticle(10, victim, modifyElementalTypeByAbility(pokemonEntity, move).getName());
+            victim.knockback(0.5, -direction.x, -direction.z);
+            if (onceEffectsPending && !onceApplied) {
+                //Recoil, draining, switch moves and Shell Bell only trigger once per dash.
+                applyPostEffect(pokemonEntity, victim, move, true);
+                onceApplied = true;
+            } else {
+                if (CobblemonFightOrFlight.commonConfig().activate_type_effect) {
+                    applyTypeEffect(pokemonEntity, victim, modifyElementalTypeByAbility(pokemonEntity, move).getName());
+                }
+                List<MoveData> dataList = MoveData.moveData.get(move.getName());
+                if (canUseMove(pokemonEntity) && dataList != null) {
+                    for (MoveData data : dataList) {
+                        if (data.isOnHit()) {
+                            data.invoke(pokemonEntity, victim);
+                        }
+                    }
+                }
+            }
+        }
+        return new DashHitResult(firstVictim != null, onceApplied);
+    }
+
+    private static double distanceToSegmentXZ(double px, double pz, double ax, double az, double bx, double bz) {
+        double dx = bx - ax;
+        double dz = bz - az;
+        double lengthSqr = dx * dx + dz * dz;
+        if (lengthSqr < 1.0E-8) {
+            return Math.sqrt((px - ax) * (px - ax) + (pz - az) * (pz - az));
+        }
+        double t = ((px - ax) * dx + (pz - az) * dz) / lengthSqr;
+        t = Math.max(0.0, Math.min(1.0, t));
+        double cx = ax + dx * t;
+        double cz = az + dz * t;
+        return Math.sqrt((px - cx) * (px - cx) + (pz - cz) * (pz - cz));
+    }
+
     /**
      *
      * @param pokemonEntity The Pokemon that is using melee attack
@@ -969,6 +1135,18 @@ public class PokemonAttackEffect {
         float hurtKnockback = 1f;
         Move move = PokemonUtils.getMeleeMove(pokemonEntity);
         if (canUseMove(pokemonEntity) && move != null) {
+            if (PokemonUtils.isActiveDashMove(move) && hurtTarget instanceof LivingEntity livingTarget) {
+                if (startDashAttack(pokemonEntity, livingTarget, move)) {
+                    PokemonUtils.updateMoveEvolutionProgress(pokemon, move.getTemplate());
+                    applyOnUseEffect(pokemonEntity, livingTarget, move);
+                    applySFX(pokemonEntity.level(), move, pokemonEntity.blockPosition());
+                    return true;
+                }
+                if (!pokemonEntity.isWithinMeleeAttackRange(livingTarget)) {
+                    //The corridor is blocked and the target is out of melee reach: the dash whiffs.
+                    return false;
+                }
+            }
             boolean b1 = PokemonUtils.isExplosiveMove(move.getName());
             if (b1) {
                 hurtDamage = 0f;

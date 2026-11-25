@@ -328,6 +328,44 @@ public class FightOrFlightMoveConfigModel implements ConfigData {
             "accelerock",
             "jetpunch"
     };
+    @Comment("Moves that make the Pokemon dash forward and damage every target along the path. Physical and special moves are both supported.")
+    public String[] dash_moves = {
+            "flareblitz",
+            "volttackle",
+            "bravebird",
+            "doubleedge",
+            "woodhammer",
+            "headsmash",
+            "wildcharge",
+            "takedown",
+            "wavecrash",
+            "headlongrush",
+            "ragingbull",
+            "ironhead",
+            "supercellslam"
+    };
+    @Comment("Dash moves(A1) with a larger hit radius and a taller hit box. Every move listed here is also a dash move.")
+    public String[] wide_dash_moves = {
+            "flareblitz",
+            "volttackle",
+            "bravebird",
+            "wavecrash",
+            "headlongrush"
+    };
+    @Comment("The distance(blocks) a dash covers.")
+    public float dash_distance = 4.0f;
+    @Comment("The ticks a dash lasts at full distance. The dash speed is dash_distance / dash_ticks per tick.")
+    public int dash_ticks = 5;
+    @Comment("The horizontal hit radius(blocks) of a dash.")
+    public float dash_hit_radius = 1.0f;
+    @Comment("The vertical hit height(blocks, measured from the Pokemon's feet) of a dash.")
+    public float dash_hit_height = 1.5f;
+    @Comment("The horizontal hit radius(blocks) of a wide dash(A1).")
+    public float wide_dash_hit_radius = 1.75f;
+    @Comment("The vertical hit height(blocks, measured from the Pokemon's feet) of a wide dash(A1).")
+    public float wide_dash_hit_height = 2.75f;
+    @Comment("The damage multiplier for every target hit by a dash.")
+    public float dash_damage_multiplier = 1.0f;
     @Comment("Area of Effect that is created at the target's position and deal the damage after a short period of time.")
     public String[] delayed_aoe_at_target_position = {
             "firespin",

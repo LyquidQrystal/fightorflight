@@ -52,7 +52,17 @@ public class FOFPokemonMeleeTask {
     }
 
     protected static boolean canPerformAttack(PokemonEntity pokemonEntity, LivingEntity entity) {
-        return pokemonEntity.isWithinMeleeAttackRange(entity) && pokemonEntity.getSensing().hasLineOfSight(entity);
+        if (!pokemonEntity.getSensing().hasLineOfSight(entity)) {
+            return false;
+        }
+        if (((PokemonInterface) pokemonEntity).isDashing()) {
+            return false;
+        }
+        String moveName = PokemonUtils.getCurrentMoveName(pokemonEntity);
+        if (PokemonUtils.isActiveDashMoveName(moveName) && !pokemonEntity.isWithinMeleeAttackRange(entity)) {
+            return PokemonAttackEffect.canDashToTarget(pokemonEntity, entity);
+        }
+        return pokemonEntity.isWithinMeleeAttackRange(entity);
     }
 
     protected static boolean pokemonDoHurtTarget(PokemonEntity pokemonEntity, LivingEntity hurtTarget) {
@@ -65,7 +75,8 @@ public class FOFPokemonMeleeTask {
         if (!PokemonUtils.pokemonTryForceEncounter(pokemonEntity, hurtTarget)) {
             Move move = PokemonUtils.getMove(pokemonEntity);
             if (PokemonAttackEffect.canUseMove(pokemonEntity) && move != null) {
-                if (Arrays.stream(CobblemonFightOrFlight.moveConfig().self_centered_aoe_moves).toList().contains(move.getName())) {
+                if (Arrays.stream(CobblemonFightOrFlight.moveConfig().self_centered_aoe_moves).toList().contains(move.getName())
+                        && !PokemonUtils.isActiveDashMove(move)) {
                     PokemonAttackEffect.dealAoEDamage(pokemonEntity, pokemonEntity, true, PokemonUtils.isMeleeAttackMove(move));
                     if (PokemonUtils.isPhysicalMove(move)) {
                         PokemonUtils.sendAnimationPacket(pokemonEntity, "physical");
@@ -87,7 +98,8 @@ public class FOFPokemonMeleeTask {
             Move move = PokemonUtils.getMove(pokemonEntity);
             if (move != null) {
                 String moveName = move.getName();
-                if (Arrays.stream(CobblemonFightOrFlight.moveConfig().quick_attack_like_move).toList().contains(moveName)) {
+                if (Arrays.stream(CobblemonFightOrFlight.moveConfig().quick_attack_like_move).toList().contains(moveName)
+                        && !PokemonUtils.isDashMove(move)) {
                     float distance = pokemonEntity.distanceTo(target);
                     if (distance >= 1.5f && distance <= 10f) {
                         BlockPos targetBlockPos = target.blockPosition();

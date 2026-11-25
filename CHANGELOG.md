@@ -6,6 +6,18 @@
 * Add a config option for the interval between Alpha switching moves.
 * Json file driven species behaviour
 
+# Unreleased:
+
+### New Features:
+
+* Add dash moves to melee attacks: when a Pokemon uses an A-class move, it charges forward and damages every target
+  along the path.
+    * A-class moves are configured with `dash_moves`, A1-class moves with `wide_dash_moves`. A1 moves have a wider hit
+      radius and a taller hit box.
+    * Dash distance, duration in ticks, hit box size and damage multiplier are configurable.
+    * Special moves can dash too: while the move effect system is enabled, a dash move is always executed as a contact
+      move, regardless of its damage category.
+
 # V0.11.4:
 
 ### Bug Fixes:

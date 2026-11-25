@@ -186,6 +186,64 @@ public class PokemonUtils {
                 || Arrays.stream(CobblemonFightOrFlight.moveConfig().double_arrow_moves).toList().contains(moveName);
     }
 
+    /**
+     * Whether the move is an A-class dash move, regardless of the move effect toggle.
+     */
+    public static boolean isDashMove(Move move) {
+        return move != null && isDashMoveName(move.getName());
+    }
+
+    public static boolean isDashMoveName(String moveName) {
+        if (moveName == null || moveName.isEmpty()) {
+            return false;
+        }
+        return Arrays.stream(CobblemonFightOrFlight.moveConfig().dash_moves).toList().contains(moveName)
+                || Arrays.stream(CobblemonFightOrFlight.moveConfig().wide_dash_moves).toList().contains(moveName);
+    }
+
+    /**
+     * Whether the move is an A1-class dash move(wide hit box).
+     */
+    public static boolean isWideDashMove(Move move) {
+        return move != null && isWideDashMoveName(move.getName());
+    }
+
+    public static boolean isWideDashMoveName(String moveName) {
+        return moveName != null && Arrays.stream(CobblemonFightOrFlight.moveConfig().wide_dash_moves).toList().contains(moveName);
+    }
+
+    /**
+     * Whether the move is a dash move and the move effect system is enabled.
+     */
+    public static boolean isActiveDashMove(Move move) {
+        return move != null && isActiveDashMoveName(move.getName());
+    }
+
+    public static boolean isActiveDashMoveName(String moveName) {
+        return CobblemonFightOrFlight.commonConfig().activate_move_effect && isDashMoveName(moveName);
+    }
+
+    /**
+     * Reads the current move name without resolving a Move instance. getMove() rebuilds the learnable move
+     * template set on every call, which is too expensive for a per tick check.
+     */
+    public static String getCurrentMoveName(PokemonEntity pokemonEntity) {
+        String moveName = ((PokemonInterface) pokemonEntity).getCurrentMove();
+        if (moveName != null && !moveName.isEmpty()) {
+            return moveName;
+        }
+        Move firstMove = pokemonEntity.getPokemon().getMoveSet().get(0);
+        return firstMove == null ? "" : firstMove.getName();
+    }
+
+    public static float getDashHitRadius(Move move) {
+        return isWideDashMove(move) ? CobblemonFightOrFlight.moveConfig().wide_dash_hit_radius : CobblemonFightOrFlight.moveConfig().dash_hit_radius;
+    }
+
+    public static float getDashHitHeight(Move move) {
+        return isWideDashMove(move) ? CobblemonFightOrFlight.moveConfig().wide_dash_hit_height : CobblemonFightOrFlight.moveConfig().dash_hit_height;
+    }
+
     public static boolean isMeleeAttackMove(Move move) {
         if (move == null) {
             return false;
@@ -195,11 +253,16 @@ public class PokemonUtils {
         boolean isPhysical = isPhysicalMove(move);
         boolean b1 = isPhysical && !isPhysicalRangeAttackMove(moveName);
         boolean b2 = isSpecial && isSpecialMeleeAttackMove(moveName);
-        return b1 || b2;
+        //Dash moves are always contact moves, even when their damage category is special.
+        boolean b3 = isActiveDashMove(move);
+        return b1 || b2 || b3;
     }
 
     public static boolean isRangeAttackMove(Move move) {
         if (move == null) {
+            return false;
+        }
+        if (isActiveDashMove(move)) {
             return false;
         }
         String moveName = move.getName();

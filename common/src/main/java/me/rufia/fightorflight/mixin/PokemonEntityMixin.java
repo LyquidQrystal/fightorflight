@@ -39,6 +39,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.sensing.SensorType;
@@ -46,6 +47,7 @@ import net.minecraft.world.entity.animal.ShoulderRidingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -123,6 +125,28 @@ public abstract class PokemonEntityMixin extends TamableAnimal implements Pokemo
     private boolean fof$stateDirty = false;
     @Unique
     private final Map<UUID, Integer> fof$lastStateSync = new HashMap<>();
+
+    //Dash state. Server side only: the client sees the result as normal entity movement.
+    @Unique
+    private Vec3 fof$dashDirection = Vec3.ZERO;
+    @Unique
+    private double fof$dashDistance = 0.0;
+    @Unique
+    private double fof$dashSpeed = 0.0;
+    @Unique
+    private double fof$dashTraveled = 0.0;
+    @Unique
+    private int fof$dashTicksLeft = 0;
+    @Unique
+    @Nullable
+    private LivingEntity fof$dashTarget;
+    @Unique
+    @Nullable
+    private Move fof$dashMove;
+    @Unique
+    private final Set<UUID> fof$dashHitEntities = new HashSet<>();
+    @Unique
+    private boolean fof$dashOnceEffectsPending = false;
 
     @Unique
     private final List<FOFMove> MOVES_FOF = new ArrayList<>();//This should only be accessed in the server side!
@@ -331,6 +355,71 @@ public abstract class PokemonEntityMixin extends TamableAnimal implements Pokemo
     @Override
     public void setCapturedBy(int id) {
         fof$capturedBy = id;
+    }
+
+    @Override
+    public boolean isDashing() {
+        return fof$dashTicksLeft > 0;
+    }
+
+    @Override
+    public void startDash(Vec3 direction, double distance, int ticks, LivingEntity target, Move move) {
+        PokemonEntity self = (PokemonEntity) (Object) this;
+        fof$dashDirection = direction;
+        fof$dashDistance = distance;
+        fof$dashTicksLeft = Math.max(1, ticks);
+        fof$dashSpeed = distance / fof$dashTicksLeft;
+        fof$dashTraveled = 0.0;
+        fof$dashTarget = target;
+        fof$dashMove = move;
+        fof$dashHitEntities.clear();
+        fof$dashOnceEffectsPending = true;
+        self.getNavigation().stop();
+        self.setDeltaMovement(Vec3.ZERO);
+        PokemonUtils.makeParticle(4, self, ParticleTypes.CLOUD);
+    }
+
+    @Override
+    public void tickDash() {
+        PokemonEntity self = (PokemonEntity) (Object) this;
+        if (self.level().isClientSide || fof$dashTicksLeft <= 0 || fof$dashMove == null || !self.isAlive() || self.isRemoved()) {
+            fof$dashTicksLeft = 0;
+            return;
+        }
+        double remaining = fof$dashDistance - fof$dashTraveled;
+        if (remaining <= 0.05) {
+            fof$dashTicksLeft = 0;
+            return;
+        }
+        double stepLength = Math.min(fof$dashSpeed, remaining);
+        if (fof$dashTarget != null && fof$dashTarget.isAlive()) {
+            double toTarget = PokemonAttackEffect.getHorizontalDistance(self, fof$dashTarget) - PokemonAttackEffect.getDashContactGap(self, fof$dashTarget);
+            if (toTarget <= 0.25) {
+                fof$dashTicksLeft = 0;
+                return;
+            }
+            stepLength = Math.min(stepLength, toTarget);
+        }
+        if (stepLength <= 0.05) {
+            fof$dashTicksLeft = 0;
+            return;
+        }
+        //Move after super.tick() so the AI's own movement cannot overwrite the dash.
+        Vec3 before = self.position();
+        self.move(MoverType.SELF, fof$dashDirection.scale(stepLength));
+        self.setDeltaMovement(Vec3.ZERO);
+        Vec3 after = self.position();
+        double moved = before.distanceTo(after);
+        fof$dashTraveled += moved;
+        PokemonAttackEffect.DashHitResult hitResult = PokemonAttackEffect.applyDashDamage(self, before, after, fof$dashDirection, fof$dashMove, fof$dashHitEntities, fof$dashOnceEffectsPending);
+        if (hitResult.onceEffectsApplied()) {
+            fof$dashOnceEffectsPending = false;
+        }
+        PokemonUtils.makeParticle(2, self, ParticleTypes.CLOUD);
+        fof$dashTicksLeft--;
+        if (moved < 0.02 || fof$dashTraveled >= fof$dashDistance - 0.05) {
+            fof$dashTicksLeft = 0;
+        }
     }
 
     @Override
@@ -543,6 +632,11 @@ public abstract class PokemonEntityMixin extends TamableAnimal implements Pokemo
             fof$syncState();
             moveEventHandler.update(tickCount);
         }
+    }
+
+    @Inject(method = "tick", at = @At("TAIL"))
+    private void fof$dashTick(CallbackInfo ci) {
+        this.tickDash();
     }
 
     @Override

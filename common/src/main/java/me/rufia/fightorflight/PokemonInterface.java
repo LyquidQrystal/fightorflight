@@ -4,6 +4,7 @@ import com.cobblemon.mod.common.api.moves.Move;
 import me.rufia.fightorflight.utils.event.move.FOFMoveEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 
@@ -132,4 +133,14 @@ public interface PokemonInterface {
     }
 
     default void addMoveEvent(FOFMoveEvent event){}
+
+    default boolean isDashing() {
+        return false;
+    }
+
+    default void startDash(Vec3 direction, double distance, int ticks, LivingEntity target, Move move) {
+    }
+
+    default void tickDash() {
+    }
 }
