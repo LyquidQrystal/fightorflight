@@ -328,8 +328,8 @@ public class FightOrFlightMoveConfigModel implements ConfigData {
             "accelerock",
             "jetpunch"
     };
-    @Comment("Moves that make the Pokemon dash forward and damage every target along the path. Physical and special moves are both supported.")
-    public String[] dash_moves = {
+    @Comment("Charge moves: the Pokemon charges forward and damages every target on its path. Both physical and special moves can be charge moves.")
+    public String[] charge_moves = {
             "flareblitz",
             "volttackle",
             "bravebird",
@@ -341,31 +341,41 @@ public class FightOrFlightMoveConfigModel implements ConfigData {
             "wavecrash",
             "headlongrush",
             "ragingbull",
-            "ironhead",
-            "supercellslam"
+            "waterfall",
+            "flamecharge",
+            "flamewheel",
+            "wildcharge",
+            "drillrun",
+            "aurawheel",
+            "meteorassault",
+            "spark",
+            "glaiverush",
+            "rollout",
+            "megahorn",
+            "supercellslam",
+            "trailblaze"
     };
-    @Comment("Dash moves(A1) with a larger hit radius and a taller hit box. Every move listed here is also a dash move.")
-    public String[] wide_dash_moves = {
-            "flareblitz",
-            "volttackle",
-            "bravebird",
-            "wavecrash",
-            "headlongrush"
+    @Comment("Charge moves with a wider hit area: a larger hit radius and a taller hit box. Every move listed here is also a charge move.")
+    public String[] wide_charge_moves = {
+            "surf",
+            "muddywater"
     };
-    @Comment("The distance(blocks) a dash covers.")
-    public float dash_distance = 4.0f;
-    @Comment("The ticks a dash lasts at full distance. The dash speed is dash_distance / dash_ticks per tick.")
-    public int dash_ticks = 5;
-    @Comment("The horizontal hit radius(blocks) of a dash.")
-    public float dash_hit_radius = 1.0f;
-    @Comment("The vertical hit height(blocks, measured from the Pokemon's feet) of a dash.")
-    public float dash_hit_height = 1.5f;
-    @Comment("The horizontal hit radius(blocks) of a wide dash(A1).")
-    public float wide_dash_hit_radius = 1.75f;
-    @Comment("The vertical hit height(blocks, measured from the Pokemon's feet) of a wide dash(A1).")
-    public float wide_dash_hit_height = 2.75f;
-    @Comment("The damage multiplier for every target hit by a dash.")
-    public float dash_damage_multiplier = 1.0f;
+    @Comment("The distance(blocks) a charge covers.")
+    public float charge_distance = 8.0f;
+    @Comment("The minimum distance(blocks) of a charge. If the target is closer, the Pokemon still charges this far and may pass it.")
+    public float min_charge_distance = 2.0f;
+    @Comment("The ticks a charge lasts at full distance. The charge speed is charge_distance / charge_ticks per tick.")
+    public int charge_ticks = 20;
+    @Comment("The horizontal hit radius multiplier of a charge, relative to the Pokemon's collision box radius(bbWidth / 2).")
+    public float charge_hit_radius_multiplier = 1.5f;
+    @Comment("The vertical hit height multiplier of a charge, relative to the Pokemon's collision box height(bbHeight).")
+    public float charge_hit_height_multiplier = 1.5f;
+    @Comment("The horizontal hit radius multiplier of a wide charge(a move in wide_charge_moves), relative to the Pokemon's collision box radius(bbWidth / 2).")
+    public float wide_charge_hit_radius_multiplier = 2.0f;
+    @Comment("The vertical hit height multiplier of a wide charge(a move in wide_charge_moves), relative to the Pokemon's collision box height(bbHeight).")
+    public float wide_charge_hit_height_multiplier = 2.0f;
+    @Comment("The damage multiplier for every target hit by a charge.")
+    public float charge_damage_multiplier = 1.0f;
     @Comment("Area of Effect that is created at the target's position and deal the damage after a short period of time.")
     public String[] delayed_aoe_at_target_position = {
             "firespin",
@@ -456,7 +466,7 @@ public class FightOrFlightMoveConfigModel implements ConfigData {
             "earthpower"
     };
     @Comment("Moves that will be boosted by 50% if used by a Pokemon with Strong Jaw.")
-    public String[] biting_moves={
+    public String[] biting_moves = {
             "bite",
             "hyperfang",
             "crunch",
@@ -469,7 +479,7 @@ public class FightOrFlightMoveConfigModel implements ConfigData {
             "fishiousrend"
     };
     @Comment("Moves that can be boosted by Iron Fist(Ability) or Punching Glove(Held Item).")
-    public String[] punching_moves={
+    public String[] punching_moves = {
             "cometpunch",
             "megapunch",
             "firepunch",
@@ -497,7 +507,7 @@ public class FightOrFlightMoveConfigModel implements ConfigData {
             "doubleshock"
     };
     @Comment("This won't influence the way the Pokemon use the move, but move listed here will be boosted by 50% if the move is used by a Pokemon with Mega Launcher.")
-    public String[] pulse_moves={
+    public String[] pulse_moves = {
             "waterpulse",
             "aurasphere",
             "darkpulse",
@@ -507,7 +517,7 @@ public class FightOrFlightMoveConfigModel implements ConfigData {
             "terrainpulse"
     };
     @Comment("Moves that will be boosted by 50% if the move is used by a Pokemon with Sharpness")
-    public String[] slicing_moves={
+    public String[] slicing_moves = {
             "cut",
             "razorleaf",
             "slash",

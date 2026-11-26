@@ -6,19 +6,24 @@
 * Add a config option for the interval between Alpha switching moves.
 * Json file driven species behaviour
 
-# Unreleased:
+# V0.11.4:
 
 ### New Features:
 
-* Add dash moves to melee attacks: when a Pokemon uses an A-class move, it charges forward and damages every target
+* Add charge moves to melee attacks: when a Pokemon uses a charge move, it charges forward and damages every target
   along the path.
-    * A-class moves are configured with `dash_moves`, A1-class moves with `wide_dash_moves`. A1 moves have a wider hit
-      radius and a taller hit box.
-    * Dash distance, duration in ticks, hit box size and damage multiplier are configurable.
-    * Special moves can dash too: while the move effect system is enabled, a dash move is always executed as a contact
-      move, regardless of its damage category.
-
-# V0.11.4:
+    * Charge moves are configured in `charge_moves`; moves with a wider hit area go in `wide_charge_moves`(a larger
+      radius
+      and a taller hit box). A move listed in `wide_charge_moves` is also treated as a charge move, so it does not need
+      to be repeated in `charge_moves`.
+    * Charge distance, duration in ticks, hit box size and damage multiplier are configurable. The hit box is a
+      multiplier of the Pokemon's own collision box; wide charges use higher multipliers.
+    * A minimum charge distance(`min_charge_distance`, default 2 block) keeps the lunge even when the target is already
+      in melee range; the Pokemon passes the target in that case.
+    * Type-based particles fill the hit box while charging.
+    * The move stays in use for the charge duration, so its cooldown cannot start in the middle of a charge.
+    * Special moves can charge too: while the move effect system is enabled, a charge move is always executed as a
+      contact move, regardless of its damage category.
 
 ### Bug Fixes:
 

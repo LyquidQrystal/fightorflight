@@ -55,12 +55,13 @@ public class FOFPokemonMeleeTask {
         if (!pokemonEntity.getSensing().hasLineOfSight(entity)) {
             return false;
         }
-        if (((PokemonInterface) pokemonEntity).isDashing()) {
+        if (((PokemonInterface) pokemonEntity).isCharging()) {
             return false;
         }
         String moveName = PokemonUtils.getCurrentMoveName(pokemonEntity);
-        if (PokemonUtils.isActiveDashMoveName(moveName) && !pokemonEntity.isWithinMeleeAttackRange(entity)) {
-            return PokemonAttackEffect.canDashToTarget(pokemonEntity, entity);
+        if (PokemonUtils.isActiveChargeMoveName(moveName)
+                && (!pokemonEntity.isWithinMeleeAttackRange(entity) || PokemonAttackEffect.isMinChargeForced(pokemonEntity, entity))) {
+            return PokemonAttackEffect.canChargeToTarget(pokemonEntity, entity);
         }
         return pokemonEntity.isWithinMeleeAttackRange(entity);
     }
@@ -76,7 +77,7 @@ public class FOFPokemonMeleeTask {
             Move move = PokemonUtils.getMove(pokemonEntity);
             if (PokemonAttackEffect.canUseMove(pokemonEntity) && move != null) {
                 if (Arrays.stream(CobblemonFightOrFlight.moveConfig().self_centered_aoe_moves).toList().contains(move.getName())
-                        && !PokemonUtils.isActiveDashMove(move)) {
+                        && !PokemonUtils.isActiveChargeMove(move)) {
                     PokemonAttackEffect.dealAoEDamage(pokemonEntity, pokemonEntity, true, PokemonUtils.isMeleeAttackMove(move));
                     if (PokemonUtils.isPhysicalMove(move)) {
                         PokemonUtils.sendAnimationPacket(pokemonEntity, "physical");
@@ -99,7 +100,7 @@ public class FOFPokemonMeleeTask {
             if (move != null) {
                 String moveName = move.getName();
                 if (Arrays.stream(CobblemonFightOrFlight.moveConfig().quick_attack_like_move).toList().contains(moveName)
-                        && !PokemonUtils.isDashMove(move)) {
+                        && !PokemonUtils.isChargeMove(move)) {
                     float distance = pokemonEntity.distanceTo(target);
                     if (distance >= 1.5f && distance <= 10f) {
                         BlockPos targetBlockPos = target.blockPosition();

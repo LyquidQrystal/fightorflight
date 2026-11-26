@@ -134,13 +134,13 @@ public interface PokemonInterface {
 
     default void addMoveEvent(FOFMoveEvent event){}
 
-    default boolean isDashing() {
+    default boolean isCharging() {
         return false;
     }
 
-    default void startDash(Vec3 direction, double distance, int ticks, LivingEntity target, Move move) {
+    default void startCharge(Vec3 direction, double distance, int ticks, LivingEntity target, Move move, boolean passTarget) {
     }
 
-    default void tickDash() {
+    default void tickCharge() {
     }
 }

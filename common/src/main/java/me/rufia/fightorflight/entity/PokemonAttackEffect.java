@@ -20,6 +20,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -962,7 +963,7 @@ public class PokemonAttackEffect {
         }
     }
 
-    public static double getDashContactGap(PokemonEntity pokemonEntity, Entity target) {
+    public static double getChargeContactGap(PokemonEntity pokemonEntity, Entity target) {
         return (pokemonEntity.getBbWidth() + target.getBbWidth()) * 0.5 + 0.15;
     }
 
@@ -972,7 +973,7 @@ public class PokemonAttackEffect {
         return Math.sqrt(dx * dx + dz * dz);
     }
 
-    public static Vec3 getDashDirection(PokemonEntity pokemonEntity, LivingEntity target) {
+    public static Vec3 getChargeDirection(PokemonEntity pokemonEntity, LivingEntity target) {
         double dx = target.getX() - pokemonEntity.getX();
         double dz = target.getZ() - pokemonEntity.getZ();
         double length = Math.sqrt(dx * dx + dz * dz);
@@ -984,29 +985,46 @@ public class PokemonAttackEffect {
         return new Vec3(dx / length, 0.0, dz / length);
     }
 
-    public static double getDashTravel(PokemonEntity pokemonEntity, LivingEntity target) {
-        return Math.min(CobblemonFightOrFlight.moveConfig().dash_distance, getHorizontalDistance(pokemonEntity, target) - getDashContactGap(pokemonEntity, target));
+    public static double getNaturalChargeTravel(PokemonEntity pokemonEntity, LivingEntity target) {
+        return Math.min(CobblemonFightOrFlight.moveConfig().charge_distance, getHorizontalDistance(pokemonEntity, target) - getChargeContactGap(pokemonEntity, target));
+    }
+
+    public static double getChargeTravel(PokemonEntity pokemonEntity, LivingEntity target) {
+        double naturalTravel = getNaturalChargeTravel(pokemonEntity, target);
+        double minimum = Math.min(Math.max(0.0f, CobblemonFightOrFlight.moveConfig().min_charge_distance), CobblemonFightOrFlight.moveConfig().charge_distance);
+        return Math.max(naturalTravel, minimum);
     }
 
     /**
-     * Checks that the target can be reached by a dash. The corridor must be clear enough and the dash must
-     * really cover the distance to the target, otherwise a blocked dash would turn into a long range hit.
+     * True when the minimum charge distance raised the travel, i.e. the charge will pass the target instead of
+     * stopping in front of it.
      */
-    public static boolean canDashToTarget(PokemonEntity pokemonEntity, LivingEntity target) {
+    public static boolean isMinChargeForced(PokemonEntity pokemonEntity, LivingEntity target) {
+        return getChargeTravel(pokemonEntity, target) > getNaturalChargeTravel(pokemonEntity, target) + 1.0E-4;
+    }
+
+    /**
+     * Checks that the target can be reached by a charge. The corridor must be clear enough and the charge must
+     * really cover the distance to the target, otherwise a blocked charge would turn into a long range hit.
+     */
+    public static boolean canChargeToTarget(PokemonEntity pokemonEntity, LivingEntity target) {
         if (pokemonEntity == null || target == null || pokemonEntity.level().isClientSide) {
             return false;
         }
-        if (((PokemonInterface) pokemonEntity).isDashing()) {
+        if (((PokemonInterface) pokemonEntity).isCharging()) {
             return false;
         }
         double horizontal = getHorizontalDistance(pokemonEntity, target);
-        double contactGap = getDashContactGap(pokemonEntity, target);
-        if (horizontal <= contactGap + 0.25 || horizontal > CobblemonFightOrFlight.moveConfig().dash_distance + contactGap) {
+        double contactGap = getChargeContactGap(pokemonEntity, target);
+        if (horizontal > CobblemonFightOrFlight.moveConfig().charge_distance + contactGap) {
             return false;
         }
-        double travel = horizontal - contactGap;
+        double travel = getChargeTravel(pokemonEntity, target);
+        if (travel <= 0.01) {
+            return false;
+        }
         Vec3 start = pokemonEntity.position().add(0.0, pokemonEntity.getBbHeight() * 0.5, 0.0);
-        Vec3 end = start.add(getDashDirection(pokemonEntity, target).scale(travel));
+        Vec3 end = start.add(getChargeDirection(pokemonEntity, target).scale(travel));
         BlockHitResult hitResult = pokemonEntity.level().clip(new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, pokemonEntity));
         if (hitResult.getType() == HitResult.Type.BLOCK) {
             double blockedTravel = start.distanceTo(hitResult.getLocation()) - pokemonEntity.getBbWidth() * 0.5;
@@ -1015,34 +1033,40 @@ public class PokemonAttackEffect {
         return true;
     }
 
-    public static boolean startDashAttack(PokemonEntity pokemonEntity, LivingEntity target, Move move) {
-        if (!canDashToTarget(pokemonEntity, target)) {
+    public static boolean startChargeAttack(PokemonEntity pokemonEntity, LivingEntity target, Move move) {
+        if (!canChargeToTarget(pokemonEntity, target)) {
             return false;
         }
-        double travel = getDashTravel(pokemonEntity, target);
-        if (travel < 0.75) {
+        double travel = getChargeTravel(pokemonEntity, target);
+        double naturalTravel = getNaturalChargeTravel(pokemonEntity, target);
+        if (travel <= 0.05) {
             return false;
         }
-        int fullTicks = Math.max(1, CobblemonFightOrFlight.moveConfig().dash_ticks);
-        double speed = Math.max(0.05, CobblemonFightOrFlight.moveConfig().dash_distance / fullTicks);
+        //When the minimum distance raised the travel, the Pokemon keeps going and passes the target.
+        boolean passTarget = travel > naturalTravel + 1.0E-4;
+        int fullTicks = Math.max(1, CobblemonFightOrFlight.moveConfig().charge_ticks);
+        double speed = Math.max(0.05, CobblemonFightOrFlight.moveConfig().charge_distance / fullTicks);
         int ticks = Math.max(1, Math.min(fullTicks, Mth.ceil(travel / speed)));
-        ((PokemonInterface) pokemonEntity).startDash(getDashDirection(pokemonEntity, target), travel, ticks, target, move);
+        //Keep the move "in use" for the whole charge so the attack cooldown does not start ticking mid-charge.
+        //Use the actual charge length: a short charge should not leave the charge slowdown running behind it.
+        refreshMoveDuration(pokemonEntity, ticks);
+        ((PokemonInterface) pokemonEntity).startCharge(getChargeDirection(pokemonEntity, target), travel, ticks, target, move, passTarget);
         return true;
     }
 
-    public record DashHitResult(boolean hitAny, boolean onceEffectsApplied) {
+    public record ChargeHitResult(boolean hitAny, boolean onceEffectsApplied) {
     }
 
     /**
-     * Damages every target inside the dash hit box for the movement of one tick. A target is only hit once
-     * per dash, and the recoil/draining/switch part of the post effect is applied at most once.
+     * Damages every target inside the charge hit box for the movement of one tick. A target is only hit once
+     * per charge, and the recoil/draining/switch part of the post effect is applied at most once.
      */
-    public static DashHitResult applyDashDamage(PokemonEntity pokemonEntity, Vec3 from, Vec3 to, Vec3 direction, Move move, Set<UUID> alreadyHit, boolean onceEffectsPending) {
+    public static ChargeHitResult applyChargeDamage(PokemonEntity pokemonEntity, Vec3 from, Vec3 to, Vec3 direction, Move move, Set<UUID> alreadyHit, boolean onceEffectsPending) {
         if (pokemonEntity == null || move == null || pokemonEntity.level().isClientSide) {
-            return new DashHitResult(false, false);
+            return new ChargeHitResult(false, false);
         }
-        float radius = PokemonUtils.getDashHitRadius(move);
-        float height = PokemonUtils.getDashHitHeight(move);
+        float radius = PokemonUtils.getChargeHitRadius(pokemonEntity, move);
+        float height = PokemonUtils.getChargeHitHeight(pokemonEntity, move);
         double feetY = pokemonEntity.getY();
         AABB searchArea = new AABB(
                 Math.min(from.x, to.x) - radius - 2.0,
@@ -1071,7 +1095,7 @@ public class PokemonAttackEffect {
             if (victim.getBoundingBox().maxY < feetY - 0.5 || victim.getBoundingBox().minY > feetY + height) {
                 continue;
             }
-            float damage = calculatePokemonDamage(pokemonEntity, victim, move) * CobblemonFightOrFlight.moveConfig().dash_damage_multiplier;
+            float damage = calculatePokemonDamage(pokemonEntity, victim, move) * CobblemonFightOrFlight.moveConfig().charge_damage_multiplier;
             if (damage <= 0.0f) {
                 continue;
             }
@@ -1089,7 +1113,7 @@ public class PokemonAttackEffect {
             makeTypeEffectParticle(10, victim, modifyElementalTypeByAbility(pokemonEntity, move).getName());
             victim.knockback(0.5, -direction.x, -direction.z);
             if (onceEffectsPending && !onceApplied) {
-                //Recoil, draining, switch moves and Shell Bell only trigger once per dash.
+                //Recoil, draining, switch moves and Shell Bell only trigger once per charge.
                 applyPostEffect(pokemonEntity, victim, move, true);
                 onceApplied = true;
             } else {
@@ -1106,7 +1130,29 @@ public class PokemonAttackEffect {
                 }
             }
         }
-        return new DashHitResult(firstVictim != null, onceApplied);
+        return new ChargeHitResult(firstVictim != null, onceApplied);
+    }
+
+    /**
+     * Spawns a cloud of type-coloured particles inside the current charge hit box, so the range is visible.
+     */
+    public static void spawnChargeHitParticles(PokemonEntity pokemonEntity, Move move) {
+        if (move == null || !(pokemonEntity.level() instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        float radius = PokemonUtils.getChargeHitRadius(pokemonEntity, move);
+        float height = PokemonUtils.getChargeHitHeight(pokemonEntity, move);
+        SimpleParticleType particle = getParticleFromType(modifyElementalTypeByAbility(pokemonEntity, move));
+        int count = Mth.clamp((int) (8.0f + radius * 10.0f + height * 4.0f), 8, 48);
+        serverLevel.sendParticles(particle,
+                pokemonEntity.getX(),
+                pokemonEntity.getY() + height * 0.5,
+                pokemonEntity.getZ(),
+                count,
+                radius,
+                height * 0.45,
+                radius,
+                0.0);
     }
 
     private static double distanceToSegmentXZ(double px, double pz, double ax, double az, double bx, double bz) {
@@ -1135,15 +1181,16 @@ public class PokemonAttackEffect {
         float hurtKnockback = 1f;
         Move move = PokemonUtils.getMeleeMove(pokemonEntity);
         if (canUseMove(pokemonEntity) && move != null) {
-            if (PokemonUtils.isActiveDashMove(move) && hurtTarget instanceof LivingEntity livingTarget) {
-                if (startDashAttack(pokemonEntity, livingTarget, move)) {
+            if (PokemonUtils.isActiveChargeMove(move) && hurtTarget instanceof LivingEntity livingTarget
+                    && (!pokemonEntity.isWithinMeleeAttackRange(livingTarget) || isMinChargeForced(pokemonEntity, livingTarget))) {
+                if (startChargeAttack(pokemonEntity, livingTarget, move)) {
                     PokemonUtils.updateMoveEvolutionProgress(pokemon, move.getTemplate());
                     applyOnUseEffect(pokemonEntity, livingTarget, move);
                     applySFX(pokemonEntity.level(), move, pokemonEntity.blockPosition());
                     return true;
                 }
                 if (!pokemonEntity.isWithinMeleeAttackRange(livingTarget)) {
-                    //The corridor is blocked and the target is out of melee reach: the dash whiffs.
+                    //The corridor is blocked and the target is out of melee reach: the charge whiffs.
                     return false;
                 }
             }

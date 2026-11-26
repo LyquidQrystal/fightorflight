@@ -126,27 +126,29 @@ public abstract class PokemonEntityMixin extends TamableAnimal implements Pokemo
     @Unique
     private final Map<UUID, Integer> fof$lastStateSync = new HashMap<>();
 
-    //Dash state. Server side only: the client sees the result as normal entity movement.
+    //Charge state. Server side only: the client sees the result as normal entity movement.
     @Unique
-    private Vec3 fof$dashDirection = Vec3.ZERO;
+    private Vec3 fof$chargeDirection = Vec3.ZERO;
     @Unique
-    private double fof$dashDistance = 0.0;
+    private double fof$chargeDistance = 0.0;
     @Unique
-    private double fof$dashSpeed = 0.0;
+    private double fof$chargeSpeed = 0.0;
     @Unique
-    private double fof$dashTraveled = 0.0;
+    private double fof$chargeTraveled = 0.0;
     @Unique
-    private int fof$dashTicksLeft = 0;
-    @Unique
-    @Nullable
-    private LivingEntity fof$dashTarget;
+    private int fof$chargeTicksLeft = 0;
     @Unique
     @Nullable
-    private Move fof$dashMove;
+    private LivingEntity fof$chargeTarget;
     @Unique
-    private final Set<UUID> fof$dashHitEntities = new HashSet<>();
+    @Nullable
+    private Move fof$chargeMove;
     @Unique
-    private boolean fof$dashOnceEffectsPending = false;
+    private final Set<UUID> fof$chargeHitEntities = new HashSet<>();
+    @Unique
+    private boolean fof$chargeOnceEffectsPending = false;
+    @Unique
+    private boolean fof$chargePassTarget = false;
 
     @Unique
     private final List<FOFMove> MOVES_FOF = new ArrayList<>();//This should only be accessed in the server side!
@@ -358,67 +360,69 @@ public abstract class PokemonEntityMixin extends TamableAnimal implements Pokemo
     }
 
     @Override
-    public boolean isDashing() {
-        return fof$dashTicksLeft > 0;
+    public boolean isCharging() {
+        return fof$chargeTicksLeft > 0;
     }
 
     @Override
-    public void startDash(Vec3 direction, double distance, int ticks, LivingEntity target, Move move) {
+    public void startCharge(Vec3 direction, double distance, int ticks, LivingEntity target, Move move, boolean passTarget) {
         PokemonEntity self = (PokemonEntity) (Object) this;
-        fof$dashDirection = direction;
-        fof$dashDistance = distance;
-        fof$dashTicksLeft = Math.max(1, ticks);
-        fof$dashSpeed = distance / fof$dashTicksLeft;
-        fof$dashTraveled = 0.0;
-        fof$dashTarget = target;
-        fof$dashMove = move;
-        fof$dashHitEntities.clear();
-        fof$dashOnceEffectsPending = true;
+        fof$chargeDirection = direction;
+        fof$chargeDistance = distance;
+        fof$chargeTicksLeft = Math.max(1, ticks);
+        fof$chargeSpeed = distance / fof$chargeTicksLeft;
+        fof$chargeTraveled = 0.0;
+        fof$chargeTarget = target;
+        fof$chargeMove = move;
+        fof$chargePassTarget = passTarget;
+        fof$chargeHitEntities.clear();
+        fof$chargeOnceEffectsPending = true;
         self.getNavigation().stop();
         self.setDeltaMovement(Vec3.ZERO);
         PokemonUtils.makeParticle(4, self, ParticleTypes.CLOUD);
     }
 
     @Override
-    public void tickDash() {
+    public void tickCharge() {
         PokemonEntity self = (PokemonEntity) (Object) this;
-        if (self.level().isClientSide || fof$dashTicksLeft <= 0 || fof$dashMove == null || !self.isAlive() || self.isRemoved()) {
-            fof$dashTicksLeft = 0;
+        if (self.level().isClientSide || fof$chargeTicksLeft <= 0 || fof$chargeMove == null || !self.isAlive() || self.isRemoved()) {
+            fof$chargeTicksLeft = 0;
             return;
         }
-        double remaining = fof$dashDistance - fof$dashTraveled;
+        double remaining = fof$chargeDistance - fof$chargeTraveled;
         if (remaining <= 0.05) {
-            fof$dashTicksLeft = 0;
+            fof$chargeTicksLeft = 0;
             return;
         }
-        double stepLength = Math.min(fof$dashSpeed, remaining);
-        if (fof$dashTarget != null && fof$dashTarget.isAlive()) {
-            double toTarget = PokemonAttackEffect.getHorizontalDistance(self, fof$dashTarget) - PokemonAttackEffect.getDashContactGap(self, fof$dashTarget);
-            if (toTarget <= 0.25) {
-                fof$dashTicksLeft = 0;
+        double stepLength = Math.min(fof$chargeSpeed, remaining);
+        if (!fof$chargePassTarget && fof$chargeTarget != null && fof$chargeTarget.isAlive()) {
+            double toTarget = PokemonAttackEffect.getHorizontalDistance(self, fof$chargeTarget) - PokemonAttackEffect.getChargeContactGap(self, fof$chargeTarget);
+            if (toTarget <= 0.1) {
+                fof$chargeTicksLeft = 0;
                 return;
             }
             stepLength = Math.min(stepLength, toTarget);
         }
         if (stepLength <= 0.05) {
-            fof$dashTicksLeft = 0;
+            fof$chargeTicksLeft = 0;
             return;
         }
-        //Move after super.tick() so the AI's own movement cannot overwrite the dash.
+        //Move after super.tick() so the AI's own movement cannot overwrite the charge.
         Vec3 before = self.position();
-        self.move(MoverType.SELF, fof$dashDirection.scale(stepLength));
+        self.move(MoverType.SELF, fof$chargeDirection.scale(stepLength));
         self.setDeltaMovement(Vec3.ZERO);
         Vec3 after = self.position();
         double moved = before.distanceTo(after);
-        fof$dashTraveled += moved;
-        PokemonAttackEffect.DashHitResult hitResult = PokemonAttackEffect.applyDashDamage(self, before, after, fof$dashDirection, fof$dashMove, fof$dashHitEntities, fof$dashOnceEffectsPending);
+        fof$chargeTraveled += moved;
+        PokemonAttackEffect.spawnChargeHitParticles(self, fof$chargeMove);
+        PokemonAttackEffect.ChargeHitResult hitResult = PokemonAttackEffect.applyChargeDamage(self, before, after, fof$chargeDirection, fof$chargeMove, fof$chargeHitEntities, fof$chargeOnceEffectsPending);
         if (hitResult.onceEffectsApplied()) {
-            fof$dashOnceEffectsPending = false;
+            fof$chargeOnceEffectsPending = false;
         }
         PokemonUtils.makeParticle(2, self, ParticleTypes.CLOUD);
-        fof$dashTicksLeft--;
-        if (moved < 0.02 || fof$dashTraveled >= fof$dashDistance - 0.05) {
-            fof$dashTicksLeft = 0;
+        fof$chargeTicksLeft--;
+        if (moved < 0.02 || fof$chargeTraveled >= fof$chargeDistance - 0.05) {
+            fof$chargeTicksLeft = 0;
         }
     }
 
@@ -635,8 +639,8 @@ public abstract class PokemonEntityMixin extends TamableAnimal implements Pokemo
     }
 
     @Inject(method = "tick", at = @At("TAIL"))
-    private void fof$dashTick(CallbackInfo ci) {
-        this.tickDash();
+    private void fof$chargeTick(CallbackInfo ci) {
+        this.tickCharge();
     }
 
     @Override

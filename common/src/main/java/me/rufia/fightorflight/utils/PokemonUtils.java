@@ -187,40 +187,40 @@ public class PokemonUtils {
     }
 
     /**
-     * Whether the move is an A-class dash move, regardless of the move effect toggle.
+     * Whether the move is a charge move, regardless of the move effect toggle.
      */
-    public static boolean isDashMove(Move move) {
-        return move != null && isDashMoveName(move.getName());
+    public static boolean isChargeMove(Move move) {
+        return move != null && isChargeMoveName(move.getName());
     }
 
-    public static boolean isDashMoveName(String moveName) {
+    public static boolean isChargeMoveName(String moveName) {
         if (moveName == null || moveName.isEmpty()) {
             return false;
         }
-        return Arrays.stream(CobblemonFightOrFlight.moveConfig().dash_moves).toList().contains(moveName)
-                || Arrays.stream(CobblemonFightOrFlight.moveConfig().wide_dash_moves).toList().contains(moveName);
+        return Arrays.stream(CobblemonFightOrFlight.moveConfig().charge_moves).toList().contains(moveName)
+                || Arrays.stream(CobblemonFightOrFlight.moveConfig().wide_charge_moves).toList().contains(moveName);
     }
 
     /**
-     * Whether the move is an A1-class dash move(wide hit box).
+     * Whether the move is a charge move with a wider hit area.
      */
-    public static boolean isWideDashMove(Move move) {
-        return move != null && isWideDashMoveName(move.getName());
+    public static boolean isWideChargeMove(Move move) {
+        return move != null && isWideChargeMoveName(move.getName());
     }
 
-    public static boolean isWideDashMoveName(String moveName) {
-        return moveName != null && Arrays.stream(CobblemonFightOrFlight.moveConfig().wide_dash_moves).toList().contains(moveName);
+    public static boolean isWideChargeMoveName(String moveName) {
+        return moveName != null && Arrays.stream(CobblemonFightOrFlight.moveConfig().wide_charge_moves).toList().contains(moveName);
     }
 
     /**
-     * Whether the move is a dash move and the move effect system is enabled.
+     * Whether the move is a charge move and the move effect system is enabled.
      */
-    public static boolean isActiveDashMove(Move move) {
-        return move != null && isActiveDashMoveName(move.getName());
+    public static boolean isActiveChargeMove(Move move) {
+        return move != null && isActiveChargeMoveName(move.getName());
     }
 
-    public static boolean isActiveDashMoveName(String moveName) {
-        return CobblemonFightOrFlight.commonConfig().activate_move_effect && isDashMoveName(moveName);
+    public static boolean isActiveChargeMoveName(String moveName) {
+        return CobblemonFightOrFlight.commonConfig().activate_move_effect && isChargeMoveName(moveName);
     }
 
     /**
@@ -236,12 +236,20 @@ public class PokemonUtils {
         return firstMove == null ? "" : firstMove.getName();
     }
 
-    public static float getDashHitRadius(Move move) {
-        return isWideDashMove(move) ? CobblemonFightOrFlight.moveConfig().wide_dash_hit_radius : CobblemonFightOrFlight.moveConfig().dash_hit_radius;
+    public static float getChargeHitRadiusMultiplier(Move move) {
+        return isWideChargeMove(move) ? CobblemonFightOrFlight.moveConfig().wide_charge_hit_radius_multiplier : CobblemonFightOrFlight.moveConfig().charge_hit_radius_multiplier;
     }
 
-    public static float getDashHitHeight(Move move) {
-        return isWideDashMove(move) ? CobblemonFightOrFlight.moveConfig().wide_dash_hit_height : CobblemonFightOrFlight.moveConfig().dash_hit_height;
+    public static float getChargeHitHeightMultiplier(Move move) {
+        return isWideChargeMove(move) ? CobblemonFightOrFlight.moveConfig().wide_charge_hit_height_multiplier : CobblemonFightOrFlight.moveConfig().charge_hit_height_multiplier;
+    }
+
+    public static float getChargeHitRadius(PokemonEntity pokemonEntity, Move move) {
+        return Math.max(0.1f, pokemonEntity.getBbWidth() * 0.5f * getChargeHitRadiusMultiplier(move));
+    }
+
+    public static float getChargeHitHeight(PokemonEntity pokemonEntity, Move move) {
+        return Math.max(0.2f, pokemonEntity.getBbHeight() * getChargeHitHeightMultiplier(move));
     }
 
     public static boolean isMeleeAttackMove(Move move) {
@@ -253,8 +261,8 @@ public class PokemonUtils {
         boolean isPhysical = isPhysicalMove(move);
         boolean b1 = isPhysical && !isPhysicalRangeAttackMove(moveName);
         boolean b2 = isSpecial && isSpecialMeleeAttackMove(moveName);
-        //Dash moves are always contact moves, even when their damage category is special.
-        boolean b3 = isActiveDashMove(move);
+        //Charge moves are always contact moves, even when their damage category is special.
+        boolean b3 = isActiveChargeMove(move);
         return b1 || b2 || b3;
     }
 
@@ -262,7 +270,7 @@ public class PokemonUtils {
         if (move == null) {
             return false;
         }
-        if (isActiveDashMove(move)) {
+        if (isActiveChargeMove(move)) {
             return false;
         }
         String moveName = move.getName();
