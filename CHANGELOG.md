@@ -24,6 +24,8 @@
     * The move stays in use for the charge duration, so its cooldown cannot start in the middle of a charge.
     * Special moves can charge too: while the move effect system is enabled, a charge move is always executed as a
       contact move, regardless of its damage category.
+* Moves that deal recoil damage can inflict the damage to the user now. Magic Guard and Rock Head can prevent that.
+  Reckless can increase the damage of the Pokemon if the Pokemon is using moves with recoil damage.
 
 ### Bug Fixes:
 

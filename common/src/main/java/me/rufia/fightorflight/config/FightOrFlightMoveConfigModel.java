@@ -236,13 +236,36 @@ public class FightOrFlightMoveConfigModel implements ConfigData {
             "emergencyexit",
             "wimpout"
     };
-    @Comment()
+    @Comment("Moves that will make the use faint.")
     public String[] recoil_moves_allHP = {
             "selfdestruct",
             "explosion",
             "mindblown",
             "mistyexplosion"
     };
+    @Comment("Moves that will make the user receives recoil damage equal to 1/4 of the damage done to the target.")
+    public String[] recoil_moves_25damage = {
+            "headcharge",
+            "submission",
+            "takedown",
+            "wildcharge"
+    };
+    @Comment("Moves that will make the user receives recoil damage equal to 1/3 of the damage done to the target.")
+    public String[] recoil_moves_33damage = {
+            "flareblitz",
+            "doubleedge",
+            "voidtackle",
+            "bravebird",
+            "woodhammer",
+            "wavecrash"
+    };
+    @Comment("Moves that will make the user receives recoil damage equal to 1/2 of the damage done to the target.")
+    public String[] recoil_moves_50damage = {
+            "headsmash",
+            "lightofruin"
+    };
+    @Comment("Multiplier for the recoil damage. If you set this value to 0.5, using Flare Blitz will only receive recoil damage equal to 1/6 of the damage done to the target. Set this to 0 if you don't want the recoil damage but you want the boost from the Reckless ability.")
+    public float recoil_damage_multiplier = 1f;
     @ConfigEntry.Category("Status moves(WIP)")
     @Comment("Enable the Pokemon to use the spikes.")
     public boolean enable_spikes = true;

@@ -286,6 +286,9 @@ public class PokemonAttackEffect {
         if (movePower <= 61 && PokemonUtils.abilityIs(pokemonEntity, "technician")) {
             return 1.5f;
         }
+        if (PokemonUtils.abilityIs(pokemonEntity, "reckless")) {
+            return 1.2f;
+        }
 
         if (PokemonUtils.abilityIs(pokemonEntity, "strongjaw") && Arrays.stream(CobblemonFightOrFlight.moveConfig().biting_moves).toList().contains(moveName)) {
             return 1.5f;
@@ -563,7 +566,7 @@ public class PokemonAttackEffect {
         }
     }
 
-    public static void applyPostEffect(PokemonEntity pokemonEntity, LivingEntity hurtTarget, Move move, boolean targetIsHurt) {
+    public static void applyPostEffect(PokemonEntity pokemonEntity, LivingEntity hurtTarget, Move move, boolean targetIsHurt, float damageDealt) {
         Level level = pokemonEntity.level();
         if (move == null || level.isClientSide) {
             return;
@@ -576,7 +579,10 @@ public class PokemonAttackEffect {
         boolean b4 = Arrays.stream(CobblemonFightOrFlight.moveConfig().hp_draining_moves_50).toList().contains(moveName);
         boolean b5 = Arrays.stream(CobblemonFightOrFlight.moveConfig().hp_draining_moves_75).toList().contains(moveName);
         boolean b6 = FOFHeldItemManager.canUse(pokemonEntity, CobblemonItems.LIFE_ORB);
-        float dmg = calculatePokemonDamage(pokemonEntity, hurtTarget, move);
+        boolean b7 = Arrays.stream(CobblemonFightOrFlight.moveConfig().recoil_moves_25damage).toList().contains(moveName);
+        boolean b8 = Arrays.stream(CobblemonFightOrFlight.moveConfig().recoil_moves_33damage).toList().contains(moveName);
+        boolean b9 = Arrays.stream(CobblemonFightOrFlight.moveConfig().recoil_moves_50damage).toList().contains(moveName);
+        //float dmg = calculatePokemonDamage(pokemonEntity, hurtTarget, move);
         if (b1) {
             pokemonRecallWithAnimation(pokemonEntity);
         }
@@ -590,7 +596,7 @@ public class PokemonAttackEffect {
         if (b4 || b5) {
             boolean hasBigRoot = FOFHeldItemManager.canUse(pokemonEntity, CobblemonItems.BIG_ROOT);
             float percent = (b4 ? 0.5f : 0.75f) * (hasBigRoot ? 1.3f : 1.0f);
-            pokemonEntity.heal(dmg * percent);
+            pokemonEntity.heal(damageDealt * percent);
         }
 
         if (b6) {
@@ -604,6 +610,21 @@ public class PokemonAttackEffect {
             applyTypeEffect(pokemonEntity, hurtTarget, modifyElementalTypeByAbility(pokemonEntity, move).getName());
         }
 
+        if (shouldTakeRecoilDamage(pokemonEntity)) {
+            if (b7 || b8 || b9) {
+                float recoilValue;
+                if (b7) {
+                    recoilValue = damageDealt / 4f;
+                } else if (b8) {
+                    recoilValue = damageDealt / 3f;
+                } else {
+                    recoilValue = damageDealt / 2f;
+                }
+                recoilValue *= CobblemonFightOrFlight.moveConfig().recoil_damage_multiplier;
+                pokemonEntityDecreaseHealth(pokemonEntity, recoilValue);
+            }
+        }
+
         if (canUseMove(pokemonEntity) && CobblemonFightOrFlight.commonConfig().activate_move_effect && MoveData.moveData.containsKey(move.getName())) {
             for (MoveData data : MoveData.moveData.get(move.getName())) {
                 if (data.isOnHit() && targetIsHurt) {
@@ -612,10 +633,9 @@ public class PokemonAttackEffect {
             }
         }
 
-
         if (!PokemonUtils.isSheerForce(pokemonEntity)) {
             if (FOFHeldItemManager.canUse(pokemonEntity, CobblemonItems.SHELL_BELL)) {
-                float healAmount = dmg / 8;
+                float healAmount = damageDealt / 8;
                 pokemonEntity.heal(healAmount > 1 ? healAmount : 1);
             }
         }
@@ -693,11 +713,12 @@ public class PokemonAttackEffect {
                 }
             } else if (b5 || b7 || b8) {
                 if (!PokemonUtils.pokemonTryForceEncounter(pokemonEntity, target)) {
-                    boolean success = target.hurt(pokemonEntity.damageSources().indirectMagic(pokemonEntity, pokemonEntity), calculatePokemonDamage(pokemonEntity, target, move));
+                    float damageDealt = calculatePokemonDamage(pokemonEntity, target, move);
+                    boolean success = target.hurt(pokemonEntity.damageSources().indirectMagic(pokemonEntity, pokemonEntity), damageDealt);
                     PokemonUtils.setHurtByPlayer(pokemonEntity, target);
                     applyOnHitVisualEffect(pokemonEntity, target, move);
                     applySFX(pokemonEntity.level(), move, pokemonEntity.blockPosition());
-                    applyPostEffect(pokemonEntity, target, move, success);
+                    applyPostEffect(pokemonEntity, target, move, success, damageDealt);
                 }
             } else if (b6) {
                 //Should not be processed here.
@@ -864,11 +885,13 @@ public class PokemonAttackEffect {
                 dmgMultiplier = 1f;
             }
             var dmgSource = hasDirectContact ? centerEntity.damageSources().mobAttack(pokemonEntity) : centerEntity.damageSources().indirectMagic(pokemonEntity, pokemonEntity);
-            boolean bl = livingEntity.hurt(dmgSource, calculatePokemonDamage(pokemonEntity, livingEntity, move) * dmgMultiplier);
+            float damage = calculatePokemonDamage(pokemonEntity, livingEntity, move) * dmgMultiplier;
+            boolean bl = livingEntity.hurt(dmgSource, damage);
             if (bl) {
                 PokemonUtils.setHurtByPlayer(pokemonEntity, livingEntity);
                 applyOnHitVisualEffect(pokemonEntity, livingEntity, move);
                 makeTypeEffectParticle(10, livingEntity, modifyElementalTypeByAbility(pokemonEntity, move).getName());
+                applyPostEffect(pokemonEntity, livingEntity, move, true, damage);
             }
         }
     }
@@ -884,20 +907,27 @@ public class PokemonAttackEffect {
         }
     }
 
-    public static void pokemonRecoilSelf(PokemonEntity pokemonEntity, float percent) {
+    public static void pokemonEntityDecreaseHealth(PokemonEntity pokemonEntity, float value) {
         Pokemon pokemon = pokemonEntity.getPokemon();
         float curHealth = pokemonEntity.getHealth();
-        float maxHealth = pokemonEntity.getMaxHealth();
-        float health = curHealth - maxHealth * percent;
+        float health = curHealth - value;
         if (health > 0) {
             pokemonEntity.setHealth(curHealth);
         } else {
             pokemonEntity.setHealth(0);
         }
-        PokemonUtils.entityHpToPokemonHp(pokemonEntity, maxHealth * percent, false);
+        PokemonUtils.entityHpToPokemonHp(pokemonEntity, value, false);
         if (pokemonEntity.getHealth() == 0f) {
             pokemon.setCurrentHealth(0);
         }
+    }
+
+    public static void pokemonRecoilSelf(PokemonEntity pokemonEntity, float percent) {
+        if (pokemonEntity == null) {
+            return;
+        }
+        float maxHealth = pokemonEntity.getMaxHealth();
+        pokemonEntityDecreaseHealth(pokemonEntity, maxHealth * percent);
     }
 
     public static float getAoERadius(PokemonEntity entity, Move move) {
@@ -1114,7 +1144,7 @@ public class PokemonAttackEffect {
             victim.knockback(0.5, -direction.x, -direction.z);
             if (onceEffectsPending && !onceApplied) {
                 //Recoil, draining, switch moves and Shell Bell only trigger once per charge.
-                applyPostEffect(pokemonEntity, victim, move, true);
+                applyPostEffect(pokemonEntity, victim, move, true, damage);
                 onceApplied = true;
             } else {
                 if (CobblemonFightOrFlight.commonConfig().activate_type_effect) {
@@ -1225,7 +1255,7 @@ public class PokemonAttackEffect {
                     pokemonEntity.setDeltaMovement(pokemonEntity.getDeltaMovement().multiply(0.6D, 1.0D, 0.6D));
                 }
                 if (canUseMove(pokemonEntity) && CobblemonFightOrFlight.commonConfig().activate_move_effect) {
-                    applyPostEffect(pokemonEntity, livingEntity, move, true);
+                    applyPostEffect(pokemonEntity, livingEntity, move, true, hurtDamage);
                 }
                 livingEntity.knockback(CobblemonFightOrFlight.commonConfig().activate_type_effect ? hurtKnockback * 0.5F : 0.5F, Mth.sin(pokemonEntity.getYRot() * ((float) Math.PI / 180F)), -Mth.cos(pokemonEntity.getYRot() * ((float) Math.PI / 180F)));
             }
@@ -1333,4 +1363,14 @@ public class PokemonAttackEffect {
         return pokemonEntity.getRandom().nextIntBetweenInclusive(2, 5);
     }
 
+    public static boolean isUsingRecoilMove(String moveName) {
+        boolean b1 = Arrays.stream(CobblemonFightOrFlight.moveConfig().recoil_moves_25damage).toList().contains(moveName);
+        boolean b2 = Arrays.stream(CobblemonFightOrFlight.moveConfig().recoil_moves_33damage).toList().contains(moveName);
+        boolean b3 = Arrays.stream(CobblemonFightOrFlight.moveConfig().recoil_moves_50damage).toList().contains(moveName);
+        return b1 || b2 || b3;
+    }
+
+    public static boolean shouldTakeRecoilDamage(PokemonEntity pokemonEntity) {
+        return !PokemonUtils.abilityIs(pokemonEntity, "magicguard") && !PokemonUtils.abilityIs(pokemonEntity, "rockhead");
+    }
 }

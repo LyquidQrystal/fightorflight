@@ -52,7 +52,7 @@ public abstract class ExplosivePokemonProjectile extends AbstractPokemonProjecti
         Entity owner = getOwner();
         if (owner instanceof PokemonEntity pokemonEntity && result.getEntity() instanceof LivingEntity hurtTarget) {
             if (!PokemonUtils.pokemonTryForceEncounter(pokemonEntity, hurtTarget) && PokemonAttackEffect.shouldHurtAllyMob(pokemonEntity, hurtTarget)) {
-                PokemonAttackEffect.applyPostEffect(pokemonEntity, hurtTarget, PokemonUtils.getMove(pokemonEntity), true);
+                //PokemonAttackEffect.applyPostEffect(pokemonEntity, hurtTarget, PokemonUtils.getMove(pokemonEntity), true);
                 explode(pokemonEntity);
             }
         }

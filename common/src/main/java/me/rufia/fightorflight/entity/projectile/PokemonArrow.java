@@ -168,7 +168,7 @@ public class PokemonArrow extends AbstractPokemonProjectile {
             }
             if (PokemonAttackEffect.canUseMove(pokemonEntity) && CobblemonFightOrFlight.commonConfig().activate_move_effect) {
                 Move move = PokemonUtils.getMove(pokemonEntity);
-                PokemonAttackEffect.applyPostEffect(pokemonEntity, target, move, true);
+                PokemonAttackEffect.applyPostEffect(pokemonEntity, target, move, true, damage);
             }
             this.discard();
             return true;

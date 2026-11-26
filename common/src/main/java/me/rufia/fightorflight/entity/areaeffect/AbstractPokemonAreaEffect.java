@@ -185,10 +185,11 @@ public abstract class AbstractPokemonAreaEffect extends Entity implements IPokem
                     Move move = PokemonUtils.findMove(pokemonEntity, getMoveName());
                     if (move != null) {
                         if (PokemonAttackEffect.shouldHurtAllyMob(pokemonEntity, target)) {
-                            boolean success = target.hurt(pokemonEntity.damageSources().indirectMagic(pokemonEntity, pokemonEntity), PokemonAttackEffect.calculatePokemonDamage(pokemonEntity, target, move));
+                            float damage = PokemonAttackEffect.calculatePokemonDamage(pokemonEntity, target, move);
+                            boolean success = target.hurt(pokemonEntity.damageSources().indirectMagic(pokemonEntity, pokemonEntity), damage);
                             PokemonUtils.setHurtByPlayer(pokemonEntity, target);
                             PokemonAttackEffect.applyOnHitVisualEffect(pokemonEntity, target, getMoveName());
-                            PokemonAttackEffect.applyPostEffect(pokemonEntity, target, move, success);
+                            PokemonAttackEffect.applyPostEffect(pokemonEntity, target, move, success, damage);
                             applyExtraEffect(target);
                         }
                     }
