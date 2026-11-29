@@ -15,6 +15,7 @@ import net.minecraft.network.chat.Component;
 public class FofConfigHubScreen extends Screen {
 
     private final Screen parent;
+    private int noteLocalY = 180;
 
     public FofConfigHubScreen(Screen parent) {
         super(ConfigText.button("hub.title", "Fight or Flight Config"));
@@ -25,12 +26,12 @@ public class FofConfigHubScreen extends Screen {
     protected void init() {
         int buttonWidth = 220;
         int x = (width - buttonWidth) / 2;
-        int y = 64;
+        int y = 56;
         for (FofConfigPage page : FofConfigPage.values()) {
             int count = ConfigFields.all(page.modelClass()).size();
             Component label = Component.translatable(page.titleKey())
                     .copy().append(Component.literal(" (" + count + ")"));
-            addRenderableWidget(Button.builder(label, b -> FofConfigScreens.open(this, page, java.util.Map.of(), false))
+            addRenderableWidget(Button.builder(label, b -> FofConfigScreens.open(this, page, java.util.Map.of(), false, null))
                     .bounds(x, y, buttonWidth, 20).build());
             y += 24;
         }
@@ -48,6 +49,11 @@ public class FofConfigHubScreen extends Screen {
                                 ConfigText.button("hub.reset_all.yes", "Reset"),
                                 ConfigText.button("cancel", "Cancel"))))
                 .bounds(x + half + 8, y, half, 20).build());
+
+        y += 28;
+        addRenderableWidget(Button.builder(ConfigText.button("hub.close", "Close"), b -> onClose())
+                .bounds(x, y, buttonWidth, 20).build());
+        noteLocalY = y + 28;
     }
 
     private void confirmReset(boolean confirmed) {
@@ -63,7 +69,7 @@ public class FofConfigHubScreen extends Screen {
         graphics.drawCenteredString(font, title, width / 2, 24, 0xFFFFFF);
         graphics.drawCenteredString(font,
                 ConfigText.button("hub.note_local", "Changes apply to this instance only"),
-                width / 2, 40, 0x9E9E9E);
+                width / 2, noteLocalY, 0x9E9E9E);
         graphics.drawCenteredString(font,
                 ConfigText.button("hub.note_server", "A multiplayer server keeps its own config file"),
                 width / 2, height - 40, 0x707070);

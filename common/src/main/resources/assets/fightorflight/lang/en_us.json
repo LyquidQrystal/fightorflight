@@ -100,5 +100,9 @@
   "text.fightorflight.config.category.special_attack_moves": "Attack moves",
   "text.fightorflight.config.category.status_moves_wip": "Status moves (WIP)",
   "text.fightorflight.config.category.pokemon_griefing": "Griefing",
-  "text.fightorflight.config.category.misc": "General"
+  "text.fightorflight.config.category.misc": "General",
+  "text.fightorflight.config.hub.close": "Close",
+  "text.fightorflight.config.footer.cancel": "Cancel",
+  "text.fightorflight.config.footer.discard": "Discard changes",
+  "text.fightorflight.config.footer.save": "Save and exit"
 }

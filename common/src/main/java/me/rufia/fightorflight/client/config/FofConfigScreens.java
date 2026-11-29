@@ -7,6 +7,7 @@ import me.shedaniel.clothconfig2.api.AbstractConfigListEntry;
 import me.shedaniel.clothconfig2.api.ConfigBuilder;
 import me.shedaniel.clothconfig2.api.ConfigCategory;
 import me.shedaniel.clothconfig2.api.ConfigEntryBuilder;
+import me.shedaniel.clothconfig2.gui.AbstractConfigScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -47,6 +48,7 @@ public final class FofConfigScreens {
         }
         initialized = true;
         ClientTickEvent.CLIENT_POST.register(client -> {
+            ConfigFooter.tick(client);
             if (!hubPending) {
                 return;
             }
@@ -78,11 +80,13 @@ public final class FofConfigScreens {
         hubPending = true;
     }
 
-    public static void open(Screen parent, FofConfigPage page, Map<String, Object> overrides, boolean onlyModified) {
-        Minecraft.getInstance().setScreen(create(parent, page, overrides, onlyModified));
+    public static void open(Screen parent, FofConfigPage page, Map<String, Object> overrides, boolean onlyModified,
+                            String selectedCategory) {
+        Minecraft.getInstance().setScreen(create(parent, page, overrides, onlyModified, selectedCategory));
     }
 
-    public static Screen create(Screen parent, FofConfigPage page, Map<String, Object> overrides, boolean onlyModified) {
+    public static Screen create(Screen parent, FofConfigPage page, Map<String, Object> overrides, boolean onlyModified,
+                                String selectedCategory) {
         Object model = AutoConfig.getConfigHolder(page.modelClass()).getConfig();
         Object defaults = page.newDefaults();
 
@@ -90,6 +94,7 @@ public final class FofConfigScreens {
                 .setParentScreen(parent)
                 .setTitle(Component.translatable(page.titleKey()));
         builder.setSavingRunnable(() -> FofConfigSaver.save(page));
+        builder.setAfterInitConsumer(ConfigFooter::install);
         ConfigEntryBuilder entryBuilder = builder.entryBuilder();
 
         Map<String, AbstractConfigListEntry<?>> entriesByName = new LinkedHashMap<>();
@@ -109,6 +114,7 @@ public final class FofConfigScreens {
             String rawCategory = categoryEntry.getKey();
             List<Field> categoryFields = categoryEntry.getValue();
             ConfigCategory category = builder.getOrCreateCategory(ConfigText.categoryTitle(rawCategory));
+            String categoryTitle = ConfigText.categoryTitle(rawCategory).getString();
             String description = ConfigText.categoryDescription(rawCategory);
             if (!description.isEmpty()) {
                 category.setDescription(new Component[]{ConfigText.categoryTooltip(rawCategory)});
@@ -116,14 +122,14 @@ public final class FofConfigScreens {
 
             category.addEntry(new ActionRowEntry(Component.empty(),
                     new ActionRowEntry.Action(ConfigText.button("action.only_modified", "Only modified"),
-                            () -> open(parent, page, staged.get(), !onlyModified)),
+                            () -> open(parent, page, staged.get(), !onlyModified, categoryTitle)),
                     new ActionRowEntry.Action(ConfigText.button("action.reset_category", "Reset tab"),
                             () -> {
                                 Map<String, Object> values = staged.get();
                                 for (Field field : categoryFields) {
                                     values.put(field.getName(), ConfigFields.copy(ConfigFields.read(field, defaults)));
                                 }
-                                open(parent, page, values, onlyModified);
+                                open(parent, page, values, onlyModified, categoryTitle);
                             })));
 
             for (Field field : categoryFields) {
@@ -139,7 +145,17 @@ public final class FofConfigScreens {
         }
 
         FofConfigValidation.wire(page, entriesByName);
-        return builder.build();
+        Screen screen = builder.build();
+        if (selectedCategory != null && screen instanceof AbstractConfigScreen configScreen) {
+            List<String> order = new ArrayList<>(categories.keySet());
+            for (int i = 0; i < order.size(); i++) {
+                if (ConfigText.categoryTitle(order.get(i)).getString().equals(selectedCategory)) {
+                    configScreen.selectedCategoryIndex = i;
+                    break;
+                }
+            }
+        }
+        return screen;
     }
 
     @SuppressWarnings("unchecked")

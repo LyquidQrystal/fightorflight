@@ -523,5 +523,9 @@
   "text.fightorflight.config.category.special_attack_moves": "攻击招式",
   "text.fightorflight.config.category.status_moves_wip": "变化招式（开发中）",
   "text.fightorflight.config.category.pokemon_griefing": "地形破坏",
-  "text.fightorflight.config.category.misc": "通用"
+  "text.fightorflight.config.category.misc": "通用",
+  "text.fightorflight.config.hub.close": "关闭",
+  "text.fightorflight.config.footer.cancel": "取消",
+  "text.fightorflight.config.footer.discard": "放弃变更",
+  "text.fightorflight.config.footer.save": "完成并退出"
 }
