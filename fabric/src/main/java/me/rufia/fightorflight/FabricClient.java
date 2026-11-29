@@ -38,7 +38,7 @@ public final class FabricClient implements ClientModInitializer {
         }
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
                 dispatcher.register(ClientCommandManager.literal("fofconfig").executes(context -> {
-                    CobblemonFightOrFlight.LOGGER.info("[FOF] /fofconfig executed");
+                    CobblemonFightOrFlight.LOGGER.debug("[FOF] /fofconfig executed");
                     FofConfigScreens.openHubDeferred(null);
                     return 1;
                 })));

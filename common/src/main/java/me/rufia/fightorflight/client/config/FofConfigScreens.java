@@ -60,7 +60,7 @@ public final class FofConfigScreens {
             hubWaitTicks = 0;
             Screen parent = hubParent;
             hubParent = null;
-            CobblemonFightOrFlight.LOGGER.info("[FOF] opening the config hub now (screen before: {})",
+            CobblemonFightOrFlight.LOGGER.debug("[FOF] opening the config hub now (screen before: {})",
                     client.screen == null ? "none" : client.screen.getClass().getSimpleName());
             client.setScreen(new FofConfigHubScreen(parent));
         });
@@ -72,7 +72,7 @@ public final class FofConfigScreens {
      * which looks like the command silently doing nothing.
      */
     public static void openHubDeferred(Screen parent) {
-        CobblemonFightOrFlight.LOGGER.info("[FOF] queueing the config hub for the next client tick (parent: {})",
+        CobblemonFightOrFlight.LOGGER.debug("[FOF] queueing the config hub for the next client tick (parent: {})",
                 parent == null ? "none" : parent.getClass().getSimpleName());
         hubParent = parent;
         hubPending = true;
