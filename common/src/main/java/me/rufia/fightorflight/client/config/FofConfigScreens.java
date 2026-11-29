@@ -1,5 +1,6 @@
 package me.rufia.fightorflight.client.config;
 
+import me.rufia.fightorflight.CobblemonFightOrFlight;
 import me.shedaniel.autoconfig.AutoConfig;
 import me.shedaniel.clothconfig2.api.AbstractConfigListEntry;
 import me.shedaniel.clothconfig2.api.ConfigBuilder;
@@ -28,6 +29,19 @@ public final class FofConfigScreens {
 
     public static void openHub(Screen parent) {
         Minecraft.getInstance().setScreen(new FofConfigHubScreen(parent));
+    }
+
+    /**
+     * Opens the hub on the next client task. A chat command cannot open a screen synchronously:
+     * {@code ChatScreen} closes itself right after the command runs and would drop the new screen,
+     * which looks like the command silently doing nothing.
+     */
+    public static void openHubDeferred(Screen parent) {
+        Minecraft client = Minecraft.getInstance();
+        client.execute(() -> {
+            CobblemonFightOrFlight.LOGGER.debug("Opening the Fight or Flight config screen");
+            client.setScreen(new FofConfigHubScreen(parent));
+        });
     }
 
     public static void open(Screen parent, FofConfigPage page, Map<String, Object> overrides, boolean onlyModified) {

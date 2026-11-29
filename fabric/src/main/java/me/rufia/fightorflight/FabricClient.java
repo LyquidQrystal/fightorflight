@@ -37,7 +37,7 @@ public final class FabricClient implements ClientModInitializer {
         }
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
                 dispatcher.register(ClientCommandManager.literal("fofconfig").executes(context -> {
-                    FofConfigScreens.openHub(null);
+                    FofConfigScreens.openHubDeferred(null);
                     return 1;
                 })));
         HudRenderCallback.EVENT.register(((drawContext, tickCounter) -> {
