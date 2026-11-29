@@ -20,12 +20,22 @@ public class TargetingWhitelist {
     }
 
     public static void init() {
+        ALL_POKEMON.clear();
+        WILD_POKEMON.clear();
+        PLAYER_OWNED_POKEMON.clear();
         ALL_POKEMON.addAll(Arrays.stream(CobblemonFightOrFlight.commonConfig().all_pokemon_targeting_whitelist).toList());
         PLAYER_OWNED_POKEMON.addAll(Arrays.stream(CobblemonFightOrFlight.commonConfig().player_owned_pokemon_targeting_whitelist).toList());
         PLAYER_OWNED_POKEMON.addAll(ALL_POKEMON);
         WILD_POKEMON.addAll(Arrays.stream(CobblemonFightOrFlight.commonConfig().wild_pokemon_targeting_whitelist).toList());
         WILD_POKEMON.addAll(ALL_POKEMON);
         //debug();
+    }
+
+    /**
+     * Rebuilds the cached whitelist sets, called after the config screen saved new values.
+     */
+    public static void reload() {
+        init();
     }
 
     public static Set<String> getWhitelist(boolean hasOwner) {

@@ -2,6 +2,7 @@ package me.rufia.fightorflight;
 
 import com.cobblemon.mod.common.client.CobblemonClient;
 import dev.architectury.registry.client.level.entity.EntityModelLayerRegistry;
+import me.rufia.fightorflight.client.config.FofConfigScreens;
 import me.rufia.fightorflight.client.hud.moveinfo.MoveInfoRenderer;
 import me.rufia.fightorflight.client.hud.moveslots.MoveSlotsRender;
 import me.rufia.fightorflight.client.keybinds.KeybindFightOrFlight;
@@ -9,6 +10,8 @@ import me.rufia.fightorflight.client.model.*;
 import me.rufia.fightorflight.client.renderer.*;
 import me.rufia.fightorflight.entity.EntityFightOrFlight;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
@@ -32,6 +35,11 @@ public final class FabricClient implements ClientModInitializer {
         for (KeyMapping keyMapping : KeybindFightOrFlight.bindings) {
             KeyBindingHelper.registerKeyBinding(keyMapping);
         }
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
+                dispatcher.register(ClientCommandManager.literal("fofconfig").executes(context -> {
+                    FofConfigScreens.openHub(null);
+                    return 1;
+                })));
         HudRenderCallback.EVENT.register(((drawContext, tickCounter) -> {
             if (!Minecraft.getInstance().options.hideGui) {
                 var storage = CobblemonClient.INSTANCE.getStorage();

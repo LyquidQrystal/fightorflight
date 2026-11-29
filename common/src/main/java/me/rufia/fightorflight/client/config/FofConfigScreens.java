@@ -1,0 +1,187 @@
+package me.rufia.fightorflight.client.config;
+
+import me.shedaniel.autoconfig.AutoConfig;
+import me.shedaniel.clothconfig2.api.AbstractConfigListEntry;
+import me.shedaniel.clothconfig2.api.ConfigBuilder;
+import me.shedaniel.clothconfig2.api.ConfigCategory;
+import me.shedaniel.clothconfig2.api.ConfigEntryBuilder;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
+
+/**
+ * Builds the config screens from the autoconfig models by reflection, so every option in the model
+ * shows up without a hand written screen.
+ */
+public final class FofConfigScreens {
+
+    private FofConfigScreens() {
+    }
+
+    public static void openHub(Screen parent) {
+        Minecraft.getInstance().setScreen(new FofConfigHubScreen(parent));
+    }
+
+    public static void open(Screen parent, FofConfigPage page, Map<String, Object> overrides, boolean onlyModified) {
+        Minecraft.getInstance().setScreen(create(parent, page, overrides, onlyModified));
+    }
+
+    public static Screen create(Screen parent, FofConfigPage page, Map<String, Object> overrides, boolean onlyModified) {
+        Object model = AutoConfig.getConfigHolder(page.modelClass()).getConfig();
+        Object defaults = page.newDefaults();
+
+        ConfigBuilder builder = ConfigBuilder.create()
+                .setParentScreen(parent)
+                .setTitle(Component.translatable(page.titleKey()));
+        builder.setSavingRunnable(() -> FofConfigSaver.save(page));
+        ConfigEntryBuilder entryBuilder = builder.entryBuilder();
+
+        Map<String, AbstractConfigListEntry<?>> entriesByName = new LinkedHashMap<>();
+
+        LinkedHashMap<String, List<Field>> categories = new LinkedHashMap<>();
+        for (Field field : ConfigFields.all(page.modelClass())) {
+            categories.computeIfAbsent(ConfigFields.category(field), key -> new ArrayList<>()).add(field);
+        }
+
+        Supplier<Map<String, Object>> staged = () -> {
+            Map<String, Object> values = new LinkedHashMap<>();
+            entriesByName.forEach((name, entry) -> values.put(name, entry.getValue()));
+            return values;
+        };
+
+        for (Map.Entry<String, List<Field>> categoryEntry : categories.entrySet()) {
+            String rawCategory = categoryEntry.getKey();
+            List<Field> categoryFields = categoryEntry.getValue();
+            ConfigCategory category = builder.getOrCreateCategory(ConfigText.categoryTitle(rawCategory));
+            String description = ConfigText.categoryDescription(rawCategory);
+            if (!description.isEmpty()) {
+                category.setDescription(new Component[]{ConfigText.categoryTooltip(rawCategory)});
+            }
+
+            category.addEntry(new ActionRowEntry(Component.empty(),
+                    new ActionRowEntry.Action(ConfigText.button("action.only_modified", "Only modified"),
+                            () -> open(parent, page, staged.get(), !onlyModified)),
+                    new ActionRowEntry.Action(ConfigText.button("action.reset_category", "Reset tab"),
+                            () -> {
+                                Map<String, Object> values = staged.get();
+                                for (Field field : categoryFields) {
+                                    values.put(field.getName(), ConfigFields.copy(ConfigFields.read(field, defaults)));
+                                }
+                                open(parent, page, values, onlyModified);
+                            })));
+
+            for (Field field : categoryFields) {
+                AbstractConfigListEntry<?> entry = buildEntry(page, field, entryBuilder, model, defaults, overrides);
+                if (entry == null) {
+                    continue;
+                }
+                entriesByName.put(field.getName(), entry);
+                if (!onlyModified || entry.isEdited()) {
+                    category.addEntry(entry);
+                }
+            }
+        }
+
+        FofConfigValidation.wire(page, entriesByName);
+        return builder.build();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static AbstractConfigListEntry<?> buildEntry(FofConfigPage page, Field field, ConfigEntryBuilder builder,
+                                                         Object model, Object defaults, Map<String, Object> overrides) {
+        Component label = ConfigText.name(page, field);
+        Component[] tooltip = ConfigText.tooltip(page, field);
+        boolean requiresRestart = ConfigFields.requiresRestart(page, field);
+        Object current = overrides.containsKey(field.getName())
+                ? overrides.get(field.getName())
+                : ConfigFields.read(field, model);
+
+        java.util.function.Consumer<Object> save = value -> ConfigFields.write(field, model, value);
+
+        switch (ConfigFields.kind(field)) {
+            case BOOLEAN -> {
+                var toggle = builder.startBooleanToggle(label, (Boolean) current)
+                        .setDefaultValue(() -> (Boolean) ConfigFields.read(field, defaults))
+                        .setTooltip(tooltip)
+                        .setSaveConsumer(value -> save.accept(value));
+                if (requiresRestart) {
+                    toggle.requireRestart();
+                }
+                return toggle.build();
+            }
+            case INT -> {
+                var entry = builder.startIntField(label, (Integer) current)
+                        .setDefaultValue(() -> (Integer) ConfigFields.read(field, defaults))
+                        .setTooltip(tooltip)
+                        .setSaveConsumer(value -> save.accept(value));
+                if (requiresRestart) {
+                    entry.requireRestart();
+                }
+                return entry.build();
+            }
+            case FLOAT -> {
+                var entry = builder.startFloatField(label, (Float) current)
+                        .setDefaultValue(() -> (Float) ConfigFields.read(field, defaults))
+                        .setTooltip(tooltip)
+                        .setSaveConsumer(value -> save.accept(value));
+                if (requiresRestart) {
+                    entry.requireRestart();
+                }
+                return entry.build();
+            }
+            case DOUBLE -> {
+                var entry = builder.startDoubleField(label, (Double) current)
+                        .setDefaultValue(() -> (Double) ConfigFields.read(field, defaults))
+                        .setTooltip(tooltip)
+                        .setSaveConsumer(value -> save.accept(value));
+                if (requiresRestart) {
+                    entry.requireRestart();
+                }
+                return entry.build();
+            }
+            case STRING -> {
+                var entry = builder.startStrField(label, (String) current)
+                        .setDefaultValue(() -> (String) ConfigFields.read(field, defaults))
+                        .setTooltip(tooltip)
+                        .setSaveConsumer(value -> save.accept(value));
+                if (requiresRestart) {
+                    entry.requireRestart();
+                }
+                return entry.build();
+            }
+            case STRING_LIST -> {
+                List<String> initial = toList(current);
+                List<String> defaultList = toList(ConfigFields.read(field, defaults));
+                StringTagListEntry entry = new StringTagListEntry(label, field.getName(), initial,
+                        () -> defaultList,
+                        value -> save.accept(value.toArray(new String[0])),
+                        tooltip,
+                        FofConfigValueSource.forField(field.getName()));
+                entry.setRequiresRestart(requiresRestart);
+                return entry;
+            }
+            default -> {
+                return null;
+            }
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<String> toList(Object value) {
+        if (value instanceof String[] array) {
+            return new ArrayList<>(Arrays.asList(array));
+        }
+        if (value instanceof List<?> list) {
+            return new ArrayList<>((List<String>) list);
+        }
+        return new ArrayList<>();
+    }
+}
