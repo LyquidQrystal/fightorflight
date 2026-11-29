@@ -48,7 +48,6 @@ public final class FofConfigScreens {
         }
         initialized = true;
         ClientTickEvent.CLIENT_POST.register(client -> {
-            ConfigFooter.tick(client);
             if (!hubPending) {
                 return;
             }
@@ -94,7 +93,6 @@ public final class FofConfigScreens {
                 .setParentScreen(parent)
                 .setTitle(Component.translatable(page.titleKey()));
         builder.setSavingRunnable(() -> FofConfigSaver.save(page));
-        builder.setAfterInitConsumer(ConfigFooter::install);
         ConfigEntryBuilder entryBuilder = builder.entryBuilder();
 
         Map<String, AbstractConfigListEntry<?>> entriesByName = new LinkedHashMap<>();
