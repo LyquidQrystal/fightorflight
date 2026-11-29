@@ -18,6 +18,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Supplier;
 
 /**
@@ -97,6 +98,12 @@ public final class FofConfigScreens {
 
         Map<String, AbstractConfigListEntry<?>> entriesByName = new LinkedHashMap<>();
 
+        Map<String, Object> onDisk = new LinkedHashMap<>();
+        for (Field field : ConfigFields.all(page.modelClass())) {
+            onDisk.put(field.getName(), normalize(ConfigFields.read(field, model)));
+        }
+        Supplier<Boolean> dirty = () -> isDirty(entriesByName, onDisk);
+
         LinkedHashMap<String, List<Field>> categories = new LinkedHashMap<>();
         for (Field field : ConfigFields.all(page.modelClass())) {
             categories.computeIfAbsent(ConfigFields.category(field), key -> new ArrayList<>()).add(field);
@@ -118,7 +125,7 @@ public final class FofConfigScreens {
                 category.setDescription(new Component[]{ConfigText.categoryTooltip(rawCategory)});
             }
 
-            category.addEntry(new ActionRowEntry(Component.empty(),
+            ActionRowEntry actions = new ActionRowEntry(Component.empty(),
                     new ActionRowEntry.Action(ConfigText.button("action.only_modified", "Only modified"),
                             () -> open(parent, page, staged.get(), !onlyModified, categoryTitle)),
                     new ActionRowEntry.Action(ConfigText.button("action.reset_category", "Reset tab"),
@@ -128,7 +135,9 @@ public final class FofConfigScreens {
                                     values.put(field.getName(), ConfigFields.copy(ConfigFields.read(field, defaults)));
                                 }
                                 open(parent, page, values, onlyModified, categoryTitle);
-                            })));
+                            }));
+            actions.setEditedSupplier(dirty);
+            category.addEntry(actions);
 
             for (Field field : categoryFields) {
                 AbstractConfigListEntry<?> entry = buildEntry(page, field, entryBuilder, model, defaults, overrides);
@@ -136,7 +145,7 @@ public final class FofConfigScreens {
                     continue;
                 }
                 entriesByName.put(field.getName(), entry);
-                if (!onlyModified || entry.isEdited()) {
+                if (!onlyModified || differs(entry, onDisk.get(field.getName()))) {
                     category.addEntry(entry);
                 }
             }
@@ -221,8 +230,9 @@ public final class FofConfigScreens {
             }
             case STRING_LIST -> {
                 List<String> initial = toList(current);
+                List<String> onDisk = toList(ConfigFields.read(field, model));
                 List<String> defaultList = toList(ConfigFields.read(field, defaults));
-                StringTagListEntry entry = new StringTagListEntry(label, field.getName(), initial,
+                StringTagListEntry entry = new StringTagListEntry(label, field.getName(), initial, onDisk,
                         () -> defaultList,
                         value -> save.accept(value.toArray(new String[0])),
                         tooltip,
@@ -245,5 +255,30 @@ public final class FofConfigScreens {
             return new ArrayList<>((List<String>) list);
         }
         return new ArrayList<>();
+    }
+
+    /**
+     * True when any staged value differs from the value that was loaded from disk, which is what
+     * "edited" has to mean for the save button: a value reset back to the default still has to be
+     * written if the file holds something else.
+     */
+    private static boolean isDirty(Map<String, AbstractConfigListEntry<?>> entries, Map<String, Object> onDisk) {
+        for (Map.Entry<String, AbstractConfigListEntry<?>> entry : entries.entrySet()) {
+            if (differs(entry.getValue(), onDisk.get(entry.getKey()))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean differs(AbstractConfigListEntry<?> entry, Object onDisk) {
+        return !Objects.equals(normalize(entry.getValue()), onDisk);
+    }
+
+    private static Object normalize(Object value) {
+        if (value instanceof String[] array) {
+            return new ArrayList<>(Arrays.asList(array));
+        }
+        return value;
     }
 }

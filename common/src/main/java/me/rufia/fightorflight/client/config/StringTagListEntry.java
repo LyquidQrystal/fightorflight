@@ -29,17 +29,22 @@ public class StringTagListEntry extends TooltipListEntry<List<String>> {
     private final Supplier<List<String>> defaultValue;
     private final Consumer<List<String>> saveConsumer;
     private final Component fieldLabel;
+    private final List<String> original;
     private List<String> value;
     private boolean requiresRestart;
     private final Button editButton;
     private final Button resetButton;
 
-    public StringTagListEntry(Component label, String fieldName, List<String> initial, Supplier<List<String>> defaultValue,
-                              Consumer<List<String>> saveConsumer, Component[] tooltip, FofConfigValueSource source) {
+    public StringTagListEntry(Component label, String fieldName, List<String> initial, List<String> original,
+                              Supplier<List<String>> defaultValue, Consumer<List<String>> saveConsumer,
+                              Component[] tooltip, FofConfigValueSource source) {
         super(label, () -> Optional.ofNullable(tooltip));
         this.fieldName = fieldName;
         this.fieldLabel = label;
         this.value = new ArrayList<>(initial);
+        // Cloth compares an entry against the value it had when the screen opened, not against the
+        // model default; doing the same keeps "reset to default then save" possible after a save.
+        this.original = new ArrayList<>(original);
         this.defaultValue = defaultValue;
         this.saveConsumer = saveConsumer;
         this.source = source;
@@ -84,7 +89,7 @@ public class StringTagListEntry extends TooltipListEntry<List<String>> {
 
     @Override
     public boolean isEdited() {
-        return !value.equals(defaultValue.get());
+        return !value.equals(original);
     }
 
     @Override

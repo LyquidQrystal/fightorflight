@@ -26,6 +26,7 @@ public class ActionRowEntry extends TooltipListEntry<Void> {
 
     private final List<Button> buttons = new ArrayList<>();
     private boolean requiresRestart;
+    private java.util.function.Supplier<Boolean> editedSupplier = () -> false;
 
     public ActionRowEntry(Component label, Action... actions) {
         super(label, Optional::empty);
@@ -34,6 +35,15 @@ public class ActionRowEntry extends TooltipListEntry<Void> {
                     .bounds(0, 0, BUTTON_WIDTH, BUTTON_HEIGHT)
                     .build());
         }
+    }
+
+    /**
+     * Lets the screen report "there are pending changes" through this always visible row: Cloth derives
+     * its save button state and the discard label from every entry's {@code isEdited()}, and its own
+     * entries only compare against the value they were built with.
+     */
+    public void setEditedSupplier(java.util.function.Supplier<Boolean> editedSupplier) {
+        this.editedSupplier = editedSupplier;
     }
 
     @Override
@@ -58,7 +68,7 @@ public class ActionRowEntry extends TooltipListEntry<Void> {
 
     @Override
     public boolean isEdited() {
-        return false;
+        return editedSupplier.get();
     }
 
     @Override
