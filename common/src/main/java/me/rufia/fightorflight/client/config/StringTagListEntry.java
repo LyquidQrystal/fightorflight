@@ -137,7 +137,9 @@ public class StringTagListEntry extends TooltipListEntry<List<String>> {
         resetButton.setX(resetX);
         resetButton.setY(y + (entryHeight - BUTTON_HEIGHT) / 2);
         resetButton.setWidth(RESET_WIDTH);
-        resetButton.active = isEdited();
+        // Reset always means "back to the default in the config model", so it stays clickable whenever
+        // the row differs from that default, even if nothing has been edited in this session yet.
+        resetButton.active = !value.equals(defaultValue.get());
         resetButton.render(graphics, mouseX, mouseY, delta);
 
         int editX = resetX - 4 - EDIT_WIDTH;
