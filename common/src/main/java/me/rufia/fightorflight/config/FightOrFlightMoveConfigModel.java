@@ -7,9 +7,9 @@ import me.shedaniel.cloth.clothconfig.shadowed.blue.endless.jankson.Comment;
 
 @Config(name = "fightorflight_moves")
 public class FightOrFlightMoveConfigModel implements ConfigData {
-    @ConfigEntry.Category("Special attack moves")
     @Comment("The multiplier of the move power in calculating damage(The final damage can't be higher than the value in the config)")
     public float move_power_multiplier = 1.0f;
+    @ConfigEntry.Category("Special attack moves")
     @Comment("The multiplier for the moves that don't make contacts or shoot projectiles when calculating damage(The final damage can't be higher than the value in the config.These moves are hard to avoid in an open area so the damage should be slightly lower than the others)")
     public float indirect_attack_move_power_multiplier = 0.8f;
     @Comment("If a pokemon doesn't have the correct moves to use,the base power will be used to calculate the damage.")
@@ -269,8 +269,10 @@ public class FightOrFlightMoveConfigModel implements ConfigData {
     @ConfigEntry.Category("Status moves(WIP)")
     @Comment("Enable the Pokemon to use the spikes.")
     public boolean enable_spikes = true;
+    @ConfigEntry.Category("Status moves(WIP)")
     @Comment("The base damage of Spikes and Stealth Rock")
     public float spike_basic_damage = 3f;
+    @ConfigEntry.Category("Status moves(WIP)")
     @Comment("Moves that taunt other pokemon")
     public String[] taunting_moves = {
             "taunt",
@@ -282,6 +284,7 @@ public class FightOrFlightMoveConfigModel implements ConfigData {
     public String[] burn_status_move = {
             "willowisp"
     };
+    @ConfigEntry.Category("Status moves(WIP)")
     @Comment("Status moves that are used on the user.")
     public String[] self_targeting_status_move = {
             "bulkup",
@@ -576,6 +579,7 @@ public class FightOrFlightMoveConfigModel implements ConfigData {
     @ConfigEntry.Category("Pokemon Griefing")
     @Comment("Do Pokemon grief(only explosions currently)?")
     public boolean pokemon_griefing = false;
+    @ConfigEntry.Category("Pokemon Griefing")
     @Comment("Fire type attack(only explosions currently) should burn the ground")
     public boolean should_create_fire = false;
 }

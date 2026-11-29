@@ -10,6 +10,8 @@
 
 ### New Features:
 
+* Config screen. Use command /fofconfig to open the screen. Can be accessed in the mod menu from the NeoForge side.
+  Fabric side doesn't support the ModMenu currently.
 * Add charge moves to melee attacks: when a Pokemon uses a charge move, it charges forward and damages every target
   along the path.
     * Charge moves are configured in `charge_moves`; moves with a wider hit area go in `wide_charge_moves`(a larger

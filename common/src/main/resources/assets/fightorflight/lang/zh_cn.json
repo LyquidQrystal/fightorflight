@@ -118,7 +118,7 @@
   "text.fightorflight.config.common.aggro_reducing_abilities": "降低攻击性的特性",
   "text.fightorflight.config.common.aggro_reducing_abilities.tooltip": "拥有这些特性的玩家宝可梦会降低附近野生宝可梦的攻击性。",
   "text.fightorflight.config.common.mold_breaker_like_ablilities": "破格类特性",
-  "text.fightorflight.config.common.mold_breaker_like_ablilities.tooltip": "效果类似破格（Mold Breaker）的特性（暂未使用）。",
+  "text.fightorflight.config.common.mold_breaker_like_ablilities.tooltip": "效果类似破格的特性。",
   "text.fightorflight.config.common.all_pokemon_targeting_whitelist": "通用目标白名单",
   "text.fightorflight.config.common.all_pokemon_targeting_whitelist.tooltip": "所有宝可梦都可以攻击的实体白名单（不影响宝可杖）。",
   "text.fightorflight.config.common.wild_pokemon_targeting_whitelist": "野生宝可梦目标白名单",
