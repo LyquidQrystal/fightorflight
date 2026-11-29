@@ -2,6 +2,7 @@ package me.rufia.fightorflight.forge;
 
 import me.rufia.fightorflight.CobblemonFightOrFlight;
 import me.rufia.fightorflight.client.config.FofConfigHubScreen;
+import me.rufia.fightorflight.client.config.FofConfigScreens;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -15,6 +16,7 @@ import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 public final class FOFConfigScreenClient {
 
     public FOFConfigScreenClient(IEventBus modEventBus, ModContainer modContainer) {
+        FofConfigScreens.init();
         modContainer.registerExtensionPoint(IConfigScreenFactory.class,
                 (container, parent) -> new FofConfigHubScreen(parent));
     }

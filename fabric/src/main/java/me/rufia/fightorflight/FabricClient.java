@@ -21,6 +21,7 @@ import net.minecraft.client.Minecraft;
 public final class FabricClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        FofConfigScreens.init();
         EntityRendererRegistry.register(EntityFightOrFlight.TRACING_BULLET.get(), PokemonTracingBulletRenderer::new);
         EntityRendererRegistry.register(EntityFightOrFlight.ARROW_PROJECTILE.get(), PokemonArrowRenderer::new);
         EntityRendererRegistry.register(EntityFightOrFlight.BULLET.get(), PokemonBulletRenderer::new);
@@ -37,6 +38,7 @@ public final class FabricClient implements ClientModInitializer {
         }
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
                 dispatcher.register(ClientCommandManager.literal("fofconfig").executes(context -> {
+                    CobblemonFightOrFlight.LOGGER.info("[FOF] /fofconfig executed");
                     FofConfigScreens.openHubDeferred(null);
                     return 1;
                 })));

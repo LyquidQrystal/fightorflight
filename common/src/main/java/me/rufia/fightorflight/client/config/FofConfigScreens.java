@@ -1,6 +1,7 @@
 package me.rufia.fightorflight.client.config;
 
 import me.rufia.fightorflight.CobblemonFightOrFlight;
+import dev.architectury.event.events.client.ClientTickEvent;
 import me.shedaniel.autoconfig.AutoConfig;
 import me.shedaniel.clothconfig2.api.AbstractConfigListEntry;
 import me.shedaniel.clothconfig2.api.ConfigBuilder;
@@ -24,6 +25,11 @@ import java.util.function.Supplier;
  */
 public final class FofConfigScreens {
 
+    private static boolean initialized;
+    private static boolean hubPending;
+    private static int hubWaitTicks;
+    private static Screen hubParent;
+
     private FofConfigScreens() {
     }
 
@@ -32,16 +38,44 @@ public final class FofConfigScreens {
     }
 
     /**
-     * Opens the hub on the next client task. A chat command cannot open a screen synchronously:
+     * Registers the deferred opener. Called from both client entry points, so the hub can be opened
+     * from a chat command without racing the chat screen.
+     */
+    public static void init() {
+        if (initialized) {
+            return;
+        }
+        initialized = true;
+        ClientTickEvent.CLIENT_POST.register(client -> {
+            if (!hubPending) {
+                return;
+            }
+            // The chat screen closes itself after the command runs; wait until it is really gone so the
+            // hub cannot be dropped, but never wait forever.
+            if (client.screen != null && hubWaitTicks < 40) {
+                hubWaitTicks++;
+                return;
+            }
+            hubPending = false;
+            hubWaitTicks = 0;
+            Screen parent = hubParent;
+            hubParent = null;
+            CobblemonFightOrFlight.LOGGER.info("[FOF] opening the config hub now (screen before: {})",
+                    client.screen == null ? "none" : client.screen.getClass().getSimpleName());
+            client.setScreen(new FofConfigHubScreen(parent));
+        });
+    }
+
+    /**
+     * Opens the hub on the next client tick. A chat command cannot open a screen synchronously:
      * {@code ChatScreen} closes itself right after the command runs and would drop the new screen,
      * which looks like the command silently doing nothing.
      */
     public static void openHubDeferred(Screen parent) {
-        Minecraft client = Minecraft.getInstance();
-        client.execute(() -> {
-            CobblemonFightOrFlight.LOGGER.debug("Opening the Fight or Flight config screen");
-            client.setScreen(new FofConfigHubScreen(parent));
-        });
+        CobblemonFightOrFlight.LOGGER.info("[FOF] queueing the config hub for the next client tick (parent: {})",
+                parent == null ? "none" : parent.getClass().getSimpleName());
+        hubParent = parent;
+        hubPending = true;
     }
 
     public static void open(Screen parent, FofConfigPage page, Map<String, Object> overrides, boolean onlyModified) {
