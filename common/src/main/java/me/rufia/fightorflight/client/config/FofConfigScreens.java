@@ -145,7 +145,9 @@ public final class FofConfigScreens {
                     continue;
                 }
                 entriesByName.put(field.getName(), entry);
-                if (!onlyModified || differs(entry, onDisk.get(field.getName()))) {
+                // The "modified only" view uses the same rule as the reset button: anything that is not
+                // the config default counts as modified.
+                if (!onlyModified || differsFromDefault(entry, ConfigFields.read(field, defaults))) {
                     category.addEntry(entry);
                 }
             }
@@ -273,6 +275,10 @@ public final class FofConfigScreens {
 
     private static boolean differs(AbstractConfigListEntry<?> entry, Object onDisk) {
         return !Objects.equals(normalize(entry.getValue()), onDisk);
+    }
+
+    private static boolean differsFromDefault(AbstractConfigListEntry<?> entry, Object defaultValue) {
+        return !Objects.equals(normalize(entry.getValue()), normalize(defaultValue));
     }
 
     private static Object normalize(Object value) {
