@@ -6,6 +6,22 @@
 * Add a config option for the interval between Alpha switching moves.
 * Json file driven species behaviour
 
+# Unreleased:
+
+### New Features:
+
+* Datapack-driven defensive ability triggers: when a Pokemon is hit by another Pokemon, the defender's ability can
+  apply mob effects and scale the damage of that hit.
+    * Triggers live in `data/<namespace>/fof_ability_trigger/*.json`; one file can be shared by several abilities.
+    * Conditions: ability id, move type and move name (empty lists mean "any").
+    * Effects: any mob effect with amplifier, duration in ticks and a target (`self` or `attacker`).
+    * Damage multiplier: `super_effective`, `not_very_effective`, `no_effect`, `custom` (with `damageMultiplierValue`)
+      or none. The first three reuse the multipliers from the Type Effectiveness config.
+    * `ignoredByMoldBreaker` decides whether Mold Breaker (ability or move) bypasses the trigger; it defaults to true.
+    * Lightning Rod is shipped by default: an Electric hit gives the defender Strength I for 30 seconds and the damage
+      is multiplied by `no_effect_multiplier`.
+    * New config option `activate_defensive_ability_trigger` (default true). `/reload` applies data changes.
+
 # V0.11.4:
 
 ### New Features:

@@ -78,6 +78,29 @@ This version is no longer server-side only. Try CobbleGuard if you want a server
 - Failed captures will be counted as provocation.(can be disabled in the config)
 - Strength and weakness can influence the pokemon's damage now(follow the Minecraft rule, mostly). Both the range attack and melee attack can benefit from this(I know these effects don't increase the damage of the projectiles in Minecraft.)
 - New config options: light_dependent_unprovoked_attack: The aggression system will only work in the dark areas if enabled.(Similar to the spiders in Minecraft, enabled by default)
+- **Defensive ability triggers(datapack)**: when a Pokemon is hit by another Pokemon, the defender's ability can grant effects and scale the damage of that hit. Lightning Rod is shipped by default, everything else is data-driven.
+
+## Datapack: defensive ability triggers
+Every file in `data/<namespace>/fof_ability_trigger/` describes one trigger. `/reload` applies changes.
+
+```json
+{
+  "abilities": ["lightningrod"],
+  "types": ["electric"],
+  "moves": [],
+  "effects": [
+    { "effect": "minecraft:strength", "amplifier": 0, "duration": 600, "target": "self" }
+  ],
+  "damageMultiplier": "no_effect",
+  "damageMultiplierValue": 0.0,
+  "ignoredByMoldBreaker": true
+}
+```
+
+- `abilities`: ability ids (case and separators are ignored). `types` and `moves` are whitelists; an empty list means "any".
+- `effects`: `target` is `self` (the ability owner) or `attacker`, `amplifier` is zero based (Strength I = 0), `duration` is in ticks.
+- `damageMultiplier`: `super_effective`, `not_very_effective`, `no_effect`, `custom` or omitted(none). The first three use the multipliers from the Type Effectiveness config; `custom` reads `damageMultiplierValue`.
+- `ignoredByMoldBreaker`: whether Mold Breaker (ability or move) skips this trigger. Defaults to `true`.
 
 ## TODO
 ### Sometimes I will just write the update plan in CHANGELOG.md, check it if you're really interested in my future update plan.

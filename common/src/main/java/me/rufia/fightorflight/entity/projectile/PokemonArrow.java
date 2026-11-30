@@ -3,6 +3,7 @@ package me.rufia.fightorflight.entity.projectile;
 import com.cobblemon.mod.common.api.moves.Move;
 import com.cobblemon.mod.common.entity.pokemon.PokemonEntity;
 import me.rufia.fightorflight.CobblemonFightOrFlight;
+import me.rufia.fightorflight.data.abilitytrigger.AbilityTriggerManager;
 import me.rufia.fightorflight.entity.EntityFightOrFlight;
 import me.rufia.fightorflight.entity.PokemonAttackEffect;
 import me.rufia.fightorflight.utils.PokemonUtils;
@@ -156,6 +157,7 @@ public class PokemonArrow extends AbstractPokemonProjectile {
                 return false;//To be honest, idk if it's necessary.
             }
             pokemonEntity.setLastHurtMob(target);
+            AbilityTriggerManager.onMoveHit(pokemonEntity, target, getElementalType(), getMoveName(), true);
             if (this.knockback > 0) {
                 double d = Math.max(0.0, 1.0 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
                 Vec3 vec3 = this.getDeltaMovement().multiply(1.0, 0.0, 1.0).normalize().scale((double) this.knockback * 0.6 * d);

@@ -529,7 +529,13 @@ public class PokemonUtils {
         if (move == null) {
             return false;
         }
-        String moveName = move.getName();
+        return usingMoldBreakerMove(move.getName());
+    }
+
+    public static boolean usingMoldBreakerMove(String moveName) {
+        if (moveName == null || moveName.isEmpty()) {
+            return false;
+        }
         return Arrays.stream(CobblemonFightOrFlight.moveConfig().mold_breaker_like_moves).toList().contains(moveName);//TODO
     }
 

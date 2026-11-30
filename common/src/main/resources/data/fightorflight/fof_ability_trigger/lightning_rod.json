@@ -1,0 +1,20 @@
+{
+  "abilities": [
+    "lightningrod"
+  ],
+  "types": [
+    "electric"
+  ],
+  "moves": [],
+  "effects": [
+    {
+      "effect": "minecraft:strength",
+      "amplifier": 0,
+      "duration": 600,
+      "target": "self"
+    }
+  ],
+  "damageMultiplier": "no_effect",
+  "damageMultiplierValue": 0.0,
+  "ignoredByMoldBreaker": true
+}

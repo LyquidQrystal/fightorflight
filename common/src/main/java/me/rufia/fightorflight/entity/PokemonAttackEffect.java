@@ -8,6 +8,7 @@ import com.cobblemon.mod.common.entity.pokemon.PokemonEntity;
 import com.cobblemon.mod.common.pokemon.Pokemon;
 import me.rufia.fightorflight.CobblemonFightOrFlight;
 import me.rufia.fightorflight.PokemonInterface;
+import me.rufia.fightorflight.data.abilitytrigger.AbilityTriggerManager;
 import me.rufia.fightorflight.data.movedata.MoveData;
 import me.rufia.fightorflight.entity.areaeffect.AbstractPokemonAreaEffect;
 import me.rufia.fightorflight.entity.projectile.*;
@@ -147,7 +148,9 @@ public class PokemonAttackEffect {
         float maxDmg = isUsingRangeAttack ? multipliers.getMaximumRangeAttackDamage() : multipliers.getMaximumAttackDamage();
         float abilityMultiplier = getAbilityMultiplier(pokemonEntity, target, movePower, type, moveName, isUsingMeleeAttack);
         float STAB = getSTAB(pokemonEntity, type);
-        float multiplier = STAB * extraDamageFromEntityFeature(pokemonEntity, target, type) * getHeldItemDmgMultiplier(pokemonEntity, target) * abilityMultiplier * multipliers.getPlayerOwnedDamageMultiplier(isUsingRangeAttack, isUsingMeleeAttack);
+        //Defender abilities from the fof_ability_trigger datapack scale the incoming hit (Lightning Rod and friends).
+        float defensiveAbilityMultiplier = AbilityTriggerManager.damageMultiplier(pokemonEntity, target, type, moveName);
+        float multiplier = STAB * extraDamageFromEntityFeature(pokemonEntity, target, type) * getHeldItemDmgMultiplier(pokemonEntity, target) * abilityMultiplier * multipliers.getPlayerOwnedDamageMultiplier(isUsingRangeAttack, isUsingMeleeAttack) * defensiveAbilityMultiplier;
         float mobEffectBoost = getMobEffectBoost(pokemonEntity);
         PokemonInterface pokemonInterface = (PokemonInterface) pokemonEntity;
         if (pokemonInterface.usingBeam() || pokemonInterface.usingSound() || pokemonInterface.usingMagic()) {
@@ -192,6 +195,17 @@ public class PokemonAttackEffect {
             }
         }
         return 1f;
+    }
+
+    /**
+     * The type an attack of this Pokemon is actually treated as: the primary type for a plain melee hit,
+     * otherwise the move type after type-changing abilities (galvanize, refrigerate, ...).
+     */
+    public static String resolvedMoveTypeName(PokemonEntity pokemonEntity, Move move) {
+        if (move == null) {
+            return pokemonEntity.getPokemon().getPrimaryType().getName();
+        }
+        return modifyElementalTypeByAbility(pokemonEntity, move).getName();
     }
 
     public static ElementalType modifyElementalTypeByAbility(PokemonEntity pokemonEntity, Move move) {
@@ -653,12 +667,14 @@ public class PokemonAttackEffect {
             return;
         }
         projectile.setElementalType(modifyElementalTypeByAbility(pokemonEntity, move).getName());
+        projectile.setMoveName(move.getName());
         projectile.setDamage(calculatePokemonDamage(pokemonEntity, target, move));
         pokemonEntity.level().addFreshEntity(projectile);
     }
 
     public static void addProjectileEntity(PokemonEntity pokemonEntity, LivingEntity target, AbstractPokemonProjectile projectile) {
         projectile.setElementalType(pokemonEntity.getPokemon().getPrimaryType().getName());
+        projectile.setMoveName("");
         projectile.setDamage(calculatePokemonDamage(pokemonEntity, target, true));
         pokemonEntity.level().addFreshEntity(projectile);
     }
@@ -719,6 +735,7 @@ public class PokemonAttackEffect {
                     applyOnHitVisualEffect(pokemonEntity, target, move);
                     applySFX(pokemonEntity.level(), move, pokemonEntity.blockPosition());
                     applyPostEffect(pokemonEntity, target, move, success, damageDealt);
+                    AbilityTriggerManager.onMoveHit(pokemonEntity, target, modifyElementalTypeByAbility(pokemonEntity, move).getName(), move.getName(), success);
                 }
             } else if (b6) {
                 //Should not be processed here.
@@ -892,6 +909,7 @@ public class PokemonAttackEffect {
                 applyOnHitVisualEffect(pokemonEntity, livingEntity, move);
                 makeTypeEffectParticle(10, livingEntity, modifyElementalTypeByAbility(pokemonEntity, move).getName());
                 applyPostEffect(pokemonEntity, livingEntity, move, true, damage);
+                AbilityTriggerManager.onMoveHit(pokemonEntity, livingEntity, modifyElementalTypeByAbility(pokemonEntity, move).getName(), move.getName(), true);
             }
         }
     }
@@ -1138,6 +1156,7 @@ public class PokemonAttackEffect {
                 firstVictim = victim;
             }
             PokemonUtils.setHurtByPlayer(pokemonEntity, victim);
+            AbilityTriggerManager.onMoveHit(pokemonEntity, victim, modifyElementalTypeByAbility(pokemonEntity, move).getName(), move.getName(), true);
             pokemonEntity.setLastHurtMob(victim);
             applyOnHitVisualEffect(pokemonEntity, victim, move);
             makeTypeEffectParticle(10, victim, modifyElementalTypeByAbility(pokemonEntity, move).getName());
@@ -1251,6 +1270,7 @@ public class PokemonAttackEffect {
         boolean flag = hurtTarget.hurt(pokemonEntity.level().damageSources().mobAttack(pokemonEntity), hurtDamage);
         if (flag) {
             if (hurtTarget instanceof LivingEntity livingEntity) {
+                AbilityTriggerManager.onMoveHit(pokemonEntity, livingEntity, resolvedMoveTypeName(pokemonEntity, move), move == null ? "" : move.getName(), true);
                 if (CobblemonFightOrFlight.commonConfig().activate_type_effect) {
                     pokemonEntity.setDeltaMovement(pokemonEntity.getDeltaMovement().multiply(0.6D, 1.0D, 0.6D));
                 }

@@ -3,6 +3,7 @@ package me.rufia.fightorflight.entity.areaeffect;
 import com.cobblemon.mod.common.api.moves.Move;
 import com.cobblemon.mod.common.entity.pokemon.PokemonEntity;
 import me.rufia.fightorflight.CobblemonFightOrFlight;
+import me.rufia.fightorflight.data.abilitytrigger.AbilityTriggerManager;
 import me.rufia.fightorflight.entity.IPokemonAttack;
 import me.rufia.fightorflight.entity.PokemonAttackEffect;
 import me.rufia.fightorflight.utils.PokemonUtils;
@@ -190,6 +191,7 @@ public abstract class AbstractPokemonAreaEffect extends Entity implements IPokem
                             PokemonUtils.setHurtByPlayer(pokemonEntity, target);
                             PokemonAttackEffect.applyOnHitVisualEffect(pokemonEntity, target, getMoveName());
                             PokemonAttackEffect.applyPostEffect(pokemonEntity, target, move, success, damage);
+                            AbilityTriggerManager.onMoveHit(pokemonEntity, target, getElementalType(), getMoveName(), success);
                             applyExtraEffect(target);
                         }
                     }

@@ -22,6 +22,7 @@ import java.util.Objects;
 public abstract class AbstractPokemonProjectile extends ThrowableProjectile implements IPokemonAttack {
     private static final EntityDataAccessor<String> type = SynchedEntityData.defineId(AbstractPokemonProjectile.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Float> damage = SynchedEntityData.defineId(AbstractPokemonProjectile.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<String> moveName = SynchedEntityData.defineId(AbstractPokemonProjectile.class, EntityDataSerializers.STRING);
 
     public AbstractPokemonProjectile(EntityType<? extends AbstractPokemonProjectile> entityType, Level level) {
         super(entityType, level);
@@ -56,6 +57,7 @@ public abstract class AbstractPokemonProjectile extends ThrowableProjectile impl
         super.addAdditionalSaveData(compound);
         compound.putString("Type", this.entityData.get(type));
         compound.putFloat("Damage", this.entityData.get(damage));
+        compound.putString("MoveName", this.entityData.get(moveName));
     }
 
     @Override
@@ -63,6 +65,7 @@ public abstract class AbstractPokemonProjectile extends ThrowableProjectile impl
         super.readAdditionalSaveData(compound);
         this.entityData.set(type, compound.getString("Type"));
         this.entityData.set(damage, compound.getFloat("Damage"));
+        this.entityData.set(moveName, compound.getString("MoveName"));
     }
 
     protected void makeParticle(int particleAmount) {
@@ -90,6 +93,18 @@ public abstract class AbstractPokemonProjectile extends ThrowableProjectile impl
         this.entityData.set(type, Type);
     }
 
+    /**
+     * The name of the move that created this projectile, stored at spawn time. Used by the ability trigger
+     * datapack (move filters and Mold Breaker moves) after the Pokemon may have switched moves.
+     */
+    public String getMoveName() {
+        return this.entityData.get(moveName);
+    }
+
+    public void setMoveName(String name) {
+        this.entityData.set(moveName, name == null ? "" : name);
+    }
+
     public void applyTypeEffect(PokemonEntity pokemonEntity, LivingEntity hurtTarget) {
         if (!Objects.equals(getElementalType(), pokemonEntity.getPokemon().getPrimaryType().getName())) {
             PokemonAttackEffect.applyTypeEffect(pokemonEntity, hurtTarget, getElementalType());
@@ -102,6 +117,7 @@ public abstract class AbstractPokemonProjectile extends ThrowableProjectile impl
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(type, "normal");
         builder.define(damage, 1f);
+        builder.define(moveName, "");
     }
 
     protected void onHitEntity(EntityHitResult result) {
