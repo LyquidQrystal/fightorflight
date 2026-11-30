@@ -97,9 +97,11 @@
   "text.fightorflight.config.category.held_item": "Held items",
   "text.fightorflight.config.category.pokemon_ai_tweak": "AI tweaks",
   "text.fightorflight.config.category.mod_compat": "Mod compat",
-  "text.fightorflight.config.category.special_attack_moves": "Attack moves",
+  "text.fightorflight.config.category.move_multipliers": "Attack moves",
   "text.fightorflight.config.category.status_moves_wip": "Status moves (WIP)",
   "text.fightorflight.config.category.pokemon_griefing": "Griefing",
   "text.fightorflight.config.category.misc": "General",
+  "text.fightorflight.config.category.type_effectiveness": "Type Effectiveness",
+  "text.fightorflight.config.category.wild_alpha_behaviour": "Wild Alpha Behaviour",
   "text.fightorflight.config.hub.close": "Close"
 }

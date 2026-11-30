@@ -20,17 +20,9 @@ public class FightOrFlightCommonConfigModel implements ConfigData {
     @ConfigEntry.Category("Wild Pokemon Aggression")
     @Comment("If failed captures can be counted as provocation?")
     public boolean failed_capture_counted_as_provocation = true;
-    @Comment("Do aggro Pokemon attack their targets even if they're in the middle of a battles?")
-    public boolean do_pokemon_attack_in_battle = false;
     @ConfigEntry.Category("Wild Pokemon Aggression")
     @Comment("If the aggressive pokemon can be caught by Poke Ball.")
     public boolean aggressive_pokemon_catchable = false;
-    @Comment("The minimum level a Pokemon needs to be to fight back when provoked.")
-    public int minimum_attack_level = 5;
-    @Comment("The minimum level a Pokemon needs to be to attack unprovoked.")
-    public int minimum_attack_unprovoked_level = 10;
-    @Comment("If this is set to true, player's Pokemon won't attack shiny Pokemon")
-    public boolean not_attacking_wild_shiny = true;
     @ConfigEntry.Category("Wild Pokemon Aggression")
     @Comment("If a wild Pokemon's aggro is above this value, it will attack the player proactively")
     public float aggressive_threshold = 100f;
@@ -64,10 +56,6 @@ public class FightOrFlightCommonConfigModel implements ConfigData {
     @ConfigEntry.Category("Wild Pokemon Aggression")
     @Comment("Pokemon below this map height (y) will always be aggressive.")
     public double always_aggro_below = -128;
-    @Comment("Pokemon stops running away if the hp is not full.")
-    public boolean stop_running_after_hurt = true;
-    @Comment("Wild pokemon will be slow down if the hp is not full.")
-    public boolean slow_down_after_hurt = false;
     @ConfigEntry.Category("Wild Pokemon Aggression")
     @Comment("Make all the Alpha Pokemons aggressive. It has higher priority than never aggro species currently.")
     public boolean alpha_always_aggressive = true;
@@ -160,9 +148,34 @@ public class FightOrFlightCommonConfigModel implements ConfigData {
     public String[] player_owned_pokemon_targeting_whitelist = {
 
     };
+    @Comment("Do aggro Pokemon attack their targets even if they're in the middle of a battles?")
+    public boolean do_pokemon_attack_in_battle = false;
+    @Comment("Pokemon stops running away if the hp is not full.")
+    public boolean stop_running_after_hurt = true;
+    @Comment("Wild pokemon will be slow down if the hp is not full.")
+    public boolean slow_down_after_hurt = false;
+    @Comment("When a player hurts wild pokemon, should a pokemon battle be started?")
+    public boolean force_wild_battle_on_player_attack = false;
+    @Comment("When a player hurts another player's pokemon, should a pokemon battle be started?")
+    public boolean force_player_battle_on_player_attack = false;
+    @Comment("When a player owned Pokemon hurts or is hurt by a wild pokemon, should a pokemon battle be started?")
+    public boolean force_wild_battle_on_pokemon_hurt = false;
+    @Comment("When a player owned Pokemon hurts or is hurt by another player's pokemon, should a pokemon battle be started?")
+    public boolean force_player_battle_on_pokemon_hurt = false;
+    @Comment("When a player is hurt by a wild pokemon, should a pokemon battle be started?")
+    public boolean force_wild_battle_on_player_hurt = false;
+    @Comment("When a player is hurt by another player's pokemon, should a pokemon battle be started?")
+    public boolean force_player_battle_on_player_hurt = false;
+    @Comment("If this is set to true, only the players of different teams can start a battle")
+    public boolean force_player_battle_check_team = true;
+    @Comment("The minimum level a Pokemon needs to be to fight back when provoked.")
+    public int minimum_attack_level = 5;
+    @Comment("The minimum level a Pokemon needs to be to attack unprovoked.")
+    public int minimum_attack_unprovoked_level = 10;
+    @Comment("If this is set to true, player's Pokemon won't attack shiny Pokemon")
+    public boolean not_attacking_wild_shiny = true;
     @Comment("Allow the Pokemon to use the teleport move to flee if the Pokemon had learnt it?")
     public boolean allow_teleport_to_flee = true;
-
     @ConfigEntry.Category("Player Pokemon Defence")
     @Comment("Do player Pokemon defend their owners when they attack or are attacked by other mobs?")
     public boolean do_pokemon_defend_owner = true;
@@ -254,30 +267,21 @@ public class FightOrFlightCommonConfigModel implements ConfigData {
     @ConfigEntry.Category("Pokemon Damage and Effects")
     @Comment("The highest defense stat needed to get the highest damage reduction.")
     public int defense_stat_limit = 161;
-    @Comment("When a player hurts wild pokemon, should a pokemon battle be started?")
-    public boolean force_wild_battle_on_player_attack = false;
-    @Comment("When a player hurts another player's pokemon, should a pokemon battle be started?")
-    public boolean force_player_battle_on_player_attack = false;
-    @Comment("When a player owned Pokemon hurts or is hurt by a wild pokemon, should a pokemon battle be started?")
-    public boolean force_wild_battle_on_pokemon_hurt = false;
-    @Comment("When a player owned Pokemon hurts or is hurt by another player's pokemon, should a pokemon battle be started?")
-    public boolean force_player_battle_on_pokemon_hurt = false;
-    @Comment("When a player is hurt by a wild pokemon, should a pokemon battle be started?")
-    public boolean force_wild_battle_on_player_hurt = false;
-    @Comment("When a player is hurt by another player's pokemon, should a pokemon battle be started?")
-    public boolean force_player_battle_on_player_hurt = false;
-    @Comment("If this is set to true, only the players of different teams can start a battle")
-    public boolean force_player_battle_check_team = true;
     @Comment("If wild pokemon can use move to attack. If this is set to false, the move power will be set to the value of base_power in fightorflight_moves.json5 when calculating damage.")
     public boolean wild_pokemon_can_use_move = false;
+    @ConfigEntry.Category("Wild Alpha Behaviour")
     @Comment("If wild pokemon can use move to attack. If this is set to false, the move power will be set to the value of base_power in fightorflight_moves.json5 when calculating damage.")
     public boolean wild_alpha_can_use_move = true;
+    @ConfigEntry.Category("Wild Alpha Behaviour")
     @Comment("If wild alpha pokemon can use the range attack. If the pokemon can't use a move, it will only use range attack if the Special Attack is higher than Attack.")
     public boolean wild_alpha_ranged_attack = true;
+    @ConfigEntry.Category("Wild Alpha Behaviour")
     @Comment("If alpha Pokemon can change the move it use.")
     public boolean wild_alpha_switch_move = true;
+    @ConfigEntry.Category("Wild Alpha Behaviour")
     @Comment("The interval between the wild alpha pokemon tries to change its move. In seconds.")
     public int wild_alpha_switch_move_interval = 5;
+    @ConfigEntry.Category("Wild Alpha Behaviour")
     @Comment("If a wild alpha pokemon can use range attack and the gap between two Attack stat is greater than 30, it will try to use the moves that suit the highest one, or it will try to use a mix of them. If this is set to false, the alpha will choose move randomly.")
     public boolean wild_alpha_switch_move_stat_check = true;
     @ConfigEntry.Category("Pokemon Ranged Attack")
@@ -315,19 +319,27 @@ public class FightOrFlightCommonConfigModel implements ConfigData {
     @ConfigEntry.Category("Pokemon Ranged Attack")
     @Comment("Special attack stat required to reach the maximum damage,the default value is calculated with 50 level, 130 stat, 252 EVs, IVs of 31, and a helpful nature.")
     public int maximum_special_attack_stat = 200;
-    @ConfigEntry.Category("Pokemon Damage Multiplier(misc),These modifiers doesn't stack currently")
+    @ConfigEntry.Category("Type Effectiveness")
     @Comment("If the pokemon type effectiveness will be activated outside standard Pokemon battle")
     public boolean type_effectiveness_between_pokemon = true;
+    @ConfigEntry.Category("Type Effectiveness")
     @Comment("Multiplier for super effective damage against the other Pokemon")
     public float super_effective_multiplier = 2f;
+    @ConfigEntry.Category("Type Effectiveness")
     @Comment("Multiplier for not very effective damage against the other Pokemon")
     public float not_very_effective_multiplier = 0.5f;
+    @ConfigEntry.Category("Type Effectiveness")
     @Comment("Multiplier for no effect damage against the other Pokemon")
     public float no_effect_multiplier = 0.1f;
+    @ConfigEntry.Category("Type Effectiveness")
     @Comment("Water type damage will be more effective on mobs like Blaze, Enderman,etc.")
     public float water_type_super_effective_dmg_multiplier = 2.0f;
+    @ConfigEntry.Category("Type Effectiveness")
     @Comment("Fire type damage will be not very effective against fire immune entity.(set to 0 if you want a complete immune)")
     public float fire_type_no_effect_dmg_multiplier = 0.1f;
+    @ConfigEntry.Category("Type Effectiveness")
+    @Comment("If you want to use the custom type effectiveness, it allows you to use datapack to add weakness/resistance to non-pokemon entity.")
+    public boolean use_custom_type_effectiveness = true;
     @ConfigEntry.Category("Health Calculation & Synchronization")
     @Comment("If you want to use FOF health mechanic. A different curve that was used in FOF previously. The following configurations needs this one to work.")
     public boolean shouldOverrideHealthMechanic = true;
@@ -427,6 +439,4 @@ public class FightOrFlightCommonConfigModel implements ConfigData {
     @ConfigEntry.Category("Mod Compat")
     @Comment("The extra aggression a Pokemon can get if it's size is L.")
     public float aggression_size_L_value = 50f;
-    @Comment("If you want to use the custom type effectiveness, it allows you to use datapack to add weakness/resistance to non-pokemon entity.")
-    public boolean use_custom_type_effectiveness = true;
 }

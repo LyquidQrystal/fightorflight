@@ -518,6 +518,21 @@ public class PokemonUtils {
         return false;
     }
 
+    public static boolean isMoldBreakerLike(PokemonEntity pokemonEntity, Move move) {
+        if (usingMoldBreakerMove(move)) {
+            return true;
+        }
+        return isMoldBreakerLike(pokemonEntity);
+    }
+
+    public static boolean usingMoldBreakerMove(Move move) {
+        if (move == null) {
+            return false;
+        }
+        String moveName = move.getName();
+        return Arrays.stream(CobblemonFightOrFlight.moveConfig().mold_breaker_like_moves).toList().contains(moveName);//TODO
+    }
+
     public static boolean isSheerForce(PokemonEntity pokemonEntity) {
         return abilityIs(pokemonEntity, "sheerforce");
     }

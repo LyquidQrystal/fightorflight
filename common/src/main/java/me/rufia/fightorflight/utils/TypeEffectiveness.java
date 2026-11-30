@@ -38,7 +38,7 @@ public class TypeEffectiveness {
         Move move = PokemonUtils.getMove(offense);
 
         if (move != null) {
-            var el = getTargetElementalType(defense, PokemonUtils.isMoldBreakerLike(offense));
+            var el = getTargetElementalType(defense, PokemonUtils.isMoldBreakerLike(offense, move));
             for (ElementalType e : el) {
                 getMoveTypeEffectiveness(offense, move, e, effectiveness);
             }
@@ -46,7 +46,7 @@ public class TypeEffectiveness {
             ElementalType offenseType = offense.getPokemon().getPrimaryType();
             getTypeEffectivenessSimple(offenseType.getName(), defense, effectiveness, PokemonUtils.isMoldBreakerLike(offense));
         }
-        applyCustomTypeEffectiveness(offense, defense, effectiveness, shouldCheckAbility && PokemonUtils.isMoldBreakerLike(offense), move);
+        applyCustomTypeEffectiveness(offense, defense, effectiveness, shouldCheckAbility && PokemonUtils.isMoldBreakerLike(offense, move), move);
         return abilityCheck(offense, defense, effectiveness, shouldCheckAbility);
     }
 

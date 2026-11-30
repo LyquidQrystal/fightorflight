@@ -7,19 +7,25 @@ import me.shedaniel.cloth.clothconfig.shadowed.blue.endless.jankson.Comment;
 
 @Config(name = "fightorflight_moves")
 public class FightOrFlightMoveConfigModel implements ConfigData {
+    @ConfigEntry.Category("Move Multipliers")
     @Comment("The multiplier of the move power in calculating damage(The final damage can't be higher than the value in the config)")
     public float move_power_multiplier = 1.0f;
-    @ConfigEntry.Category("Special attack moves")
+    @ConfigEntry.Category("Move Multipliers")
     @Comment("The multiplier for the moves that don't make contacts or shoot projectiles when calculating damage(The final damage can't be higher than the value in the config.These moves are hard to avoid in an open area so the damage should be slightly lower than the others)")
     public float indirect_attack_move_power_multiplier = 0.8f;
+    @ConfigEntry.Category("Move Multipliers")
     @Comment("If a pokemon doesn't have the correct moves to use,the base power will be used to calculate the damage.")
     public int base_power = 60;
+    @ConfigEntry.Category("Move Multipliers")
     @Comment("The minimum radius of the AoE moves")
     public float min_AoE_radius = 1.5f;
+    @ConfigEntry.Category("Move Multipliers")
     @Comment("The maximum radius of the AoE moves")
     public float max_AoE_radius = 3.0f;
+    @ConfigEntry.Category("Move Multipliers")
     @Comment("The AoE damage will be lower to the target away from the center,this value sets the lowest damage multiplier of the AOE damage")
     public float min_AoE_damage_multiplier = 0.6f;
+    @ConfigEntry.Category("Move Multipliers")
     @Comment("The radius of the status moves(unused)")
     public float status_move_radius = 8.0f;
     @Comment("Taunting moves are needed to taunt the aggressive wild pokemon")
@@ -186,7 +192,7 @@ public class FightOrFlightMoveConfigModel implements ConfigData {
             "drainingkiss",
             "oblivionwing"
     };
-    @Comment("Moves that ignores abilities(unused)")
+    @Comment("Moves that ignores abilities")
     public String[] mold_breaker_like_moves = {
             "sunsteelstrike",
             "moongeistbeam",
@@ -264,6 +270,7 @@ public class FightOrFlightMoveConfigModel implements ConfigData {
             "headsmash",
             "lightofruin"
     };
+    @ConfigEntry.Category("Move Multipliers")
     @Comment("Multiplier for the recoil damage. If you set this value to 0.5, using Flare Blitz will only receive recoil damage equal to 1/6 of the damage done to the target. Set this to 0 if you don't want the recoil damage but you want the boost from the Reckless ability.")
     public float recoil_damage_multiplier = 1f;
     @ConfigEntry.Category("Status moves(WIP)")
