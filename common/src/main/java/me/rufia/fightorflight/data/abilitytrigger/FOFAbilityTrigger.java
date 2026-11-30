@@ -178,9 +178,25 @@ public class FOFAbilityTrigger {
     }
 
     /**
-     * A single effect instance, with the registry holder already resolved.
+     * A single configured effect. Effects are polymorphic so a trigger can mix instant mob effects with direct
+     * healing without turning the json into a type tree: {@code type} selects the implementation.
      */
-    public record CompiledEffect(Holder<MobEffect> effect, int duration, int amplifier, EffectTarget target) {
+    public sealed interface CompiledEffect permits CompiledMobEffect, CompiledHeal {
+        EffectTarget target();
+    }
+
+    /**
+     * A mob effect instance, with the registry holder already resolved.
+     */
+    public record CompiledMobEffect(Holder<MobEffect> effect, int duration, int amplifier,
+                                    EffectTarget target) implements CompiledEffect {
+    }
+
+    /**
+     * A direct heal applied with {@link net.minecraft.world.entity.LivingEntity#heal(float)}. When {@code fraction}
+     * is positive the heal is {@code fraction * maxHealth}, otherwise it is a flat {@code amount} of health points.
+     */
+    public record CompiledHeal(float fraction, float amount, EffectTarget target) implements CompiledEffect {
     }
 
     /**

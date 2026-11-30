@@ -8,6 +8,7 @@
   "moves": [],
   "effects": [
     {
+      "type": "mob_effect",
       "effect": "minecraft:strength",
       "amplifier": 0,
       "duration": 600,

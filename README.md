@@ -78,7 +78,7 @@ This version is no longer server-side only. Try CobbleGuard if you want a server
 - Failed captures will be counted as provocation.(can be disabled in the config)
 - Strength and weakness can influence the pokemon's damage now(follow the Minecraft rule, mostly). Both the range attack and melee attack can benefit from this(I know these effects don't increase the damage of the projectiles in Minecraft.)
 - New config options: light_dependent_unprovoked_attack: The aggression system will only work in the dark areas if enabled.(Similar to the spiders in Minecraft, enabled by default)
-- **Defensive ability triggers(datapack)**: when a Pokemon is hit by another Pokemon, the defender's ability can grant effects and scale the damage of that hit. Lightning Rod is shipped by default, everything else is data-driven.
+- **Defensive ability triggers(datapack)**: when a Pokemon is hit by another Pokemon, the defender's ability can grant effects and scale the damage of that hit. Lightning Rod and Water Absorb are shipped by default, everything else is data-driven.
 
 ## Datapack: defensive ability triggers
 Every file in `data/<namespace>/fof_ability_trigger/` describes one trigger. `/reload` applies changes.
@@ -89,7 +89,7 @@ Every file in `data/<namespace>/fof_ability_trigger/` describes one trigger. `/r
   "types": ["electric"],
   "moves": [],
   "effects": [
-    { "effect": "minecraft:strength", "amplifier": 0, "duration": 600, "target": "self" }
+    { "type": "mob_effect", "effect": "minecraft:strength", "amplifier": 0, "duration": 600, "target": "self" }
   ],
   "damageMultiplier": "no_effect",
   "damageMultiplierValue": 0.0,
@@ -98,7 +98,7 @@ Every file in `data/<namespace>/fof_ability_trigger/` describes one trigger. `/r
 ```
 
 - `abilities`: ability ids (case and separators are ignored). `types` and `moves` are whitelists; an empty list means "any".
-- `effects`: `target` is `self` (the ability owner) or `attacker`, `amplifier` is zero based (Strength I = 0), `duration` is in ticks.
+- `effects`: `target` is `self` (the ability owner) or `attacker`. `type` is `mob_effect` (`effect` id, `amplifier` zero based so Strength I is 0, `duration` in ticks) or `heal` (`fraction` of the max health, e.g. `0.25` for a quarter, or a flat `amount` of health points). The `type` field may be omitted on mob effect entries.
 - `damageMultiplier`: `super_effective`, `not_very_effective`, `no_effect`, `custom` or omitted(none). The first three use the multipliers from the Type Effectiveness config; `custom` reads `damageMultiplierValue`.
 - `ignoredByMoldBreaker`: whether Mold Breaker (ability or move) skips this trigger. Defaults to `true`.
 

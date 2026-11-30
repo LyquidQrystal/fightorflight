@@ -78,7 +78,7 @@
 * 捕获失败会激怒宝可梦.(可以在config关闭)
 * 力量和虚弱会影响宝可梦伤害(大部分接近mc自己的机制)近战和远程攻击都会享受到伤害的影响(我知道原版mc这些效果不影响弹射物伤害)
 * 新的config: light_dependent_unprovoked_attack: 启用后宝可梦只在黑暗地区才有可能敌对(类似于mc的蜘蛛，默认开启，需要先启动主动攻击)
-* **受击特性触发(数据包)**：宝可梦被另一只宝可梦攻击时，被攻击者的特性可以给双方施加效果并改变这次伤害。默认内置避雷针，其余特性全部由数据包定义。
+* **受击特性触发(数据包)**：宝可梦被另一只宝可梦攻击时，被攻击者的特性可以给双方施加效果并改变这次伤害。默认内置避雷针和储水，其余特性全部由数据包定义。
 
 ## 数据包：受击特性触发
 `data/<命名空间>/fof_ability_trigger/` 下的每个文件描述一个触发器，`/reload` 即可生效。
@@ -89,7 +89,7 @@
   "types": ["electric"],
   "moves": [],
   "effects": [
-    { "effect": "minecraft:strength", "amplifier": 0, "duration": 600, "target": "self" }
+    { "type": "mob_effect", "effect": "minecraft:strength", "amplifier": 0, "duration": 600, "target": "self" }
   ],
   "damageMultiplier": "no_effect",
   "damageMultiplierValue": 0.0,
@@ -98,7 +98,7 @@
 ```
 
 - `abilities`：特性id（大小写、下划线、空格都会被忽略）。`types` 和 `moves` 是白名单，留空表示不限。
-- `effects`：`target` 为 `self`（特性持有者）或 `attacker`；`amplifier` 从0开始（力量I = 0）；`duration` 单位是tick。
+- `effects`：`target` 为 `self`（特性持有者）或 `attacker`。`type` 可以是 `mob_effect`（`effect` 填状态效果id，`amplifier` 从0开始，力量I = 0，`duration` 单位是tick）或 `heal`（`fraction` 是最大血量的比例，例如 `0.25` 表示四分之一；也可以改用 `amount` 填固定血量）。状态效果条目可以省略 `type`。
 - `damageMultiplier`：`super_effective`（克制）、`not_very_effective`（抵抗）、`no_effect`（无效）、`custom`（自定义）或不填（不改变伤害）。前三种读取属性克制配置里的倍率，`custom` 读取 `damageMultiplierValue`。
 - `ignoredByMoldBreaker`：破格（特性或招式）能否绕过该触发器，不填时默认为 `true`。
 

@@ -121,10 +121,22 @@ public final class AbilityTriggerManager {
             for (CompiledEffect effect : trigger.effects()) {
                 LivingEntity receiver = effect.target() == EffectTarget.ATTACKER ? attacker : defender;
                 if (receiver != null && receiver.isAlive()) {
-                    receiver.addEffect(new MobEffectInstance(effect.effect(), effect.duration(), effect.amplifier()), attacker);
+                    applyEffect(effect, receiver, attacker);
                 }
             }
             CobblemonFightOrFlight.LOGGER.debug("[FOF] Ability trigger {} fired on {} (type {}, move {})", trigger.ability(), defender.getName().getString(), resolvedType, moveName);
+        }
+    }
+
+    private static void applyEffect(CompiledEffect effect, LivingEntity receiver, PokemonEntity attacker) {
+        switch (effect) {
+            case FOFAbilityTrigger.CompiledMobEffect mobEffect ->
+                    receiver.addEffect(new MobEffectInstance(mobEffect.effect(), mobEffect.duration(), mobEffect.amplifier()), attacker);
+            case FOFAbilityTrigger.CompiledHeal heal -> {
+                float amount = heal.fraction() > 0f ? receiver.getMaxHealth() * heal.fraction() : heal.amount();
+                //heal() keeps the Pokemon hp in sync through the PokemonEntity heal mixin, and clamps to max health.
+                receiver.heal(amount);
+            }
         }
     }
 

@@ -14,12 +14,15 @@
   apply mob effects and scale the damage of that hit.
     * Triggers live in `data/<namespace>/fof_ability_trigger/*.json`; one file can be shared by several abilities.
     * Conditions: ability id, move type and move name (empty lists mean "any").
-    * Effects: any mob effect with amplifier, duration in ticks and a target (`self` or `attacker`).
+    * Effects: any mob effect with amplifier, duration in ticks and a target (`self` or `attacker`), or a direct heal
+      (`type: heal`) using a `fraction` of the max health or a flat `amount` of health points.
     * Damage multiplier: `super_effective`, `not_very_effective`, `no_effect`, `custom` (with `damageMultiplierValue`)
       or none. The first three reuse the multipliers from the Type Effectiveness config.
     * `ignoredByMoldBreaker` decides whether Mold Breaker (ability or move) bypasses the trigger; it defaults to true.
     * Lightning Rod is shipped by default: an Electric hit gives the defender Strength I for 30 seconds and the damage
       is multiplied by `no_effect_multiplier`.
+    * Water Absorb is shipped by default: a Water hit is multiplied by `no_effect_multiplier` and heals the defender
+      for a quarter of its max health with `heal()`, without using the Instant Health or Regeneration status effects.
     * New config option `activate_defensive_ability_trigger` (default true). `/reload` applies data changes.
 
 # V0.11.4:

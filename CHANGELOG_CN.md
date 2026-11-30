@@ -5,11 +5,14 @@
 * 数据包驱动的受击特性触发：宝可梦被另一只宝可梦攻击时，被攻击者的特性可以对这次命中施加状态效果并改变伤害。
     * 触发器放在 `data/<命名空间>/fof_ability_trigger/*.json`，一个文件可以被多个特性共用。
     * 触发条件：特性id、招式属性、招式名（留空表示不限）。
-    * 效果：任意状态效果，可配置等级、持续时间（tick）和作用对象（`self` 或 `attacker`）。
+    * 效果：可以是任意状态效果（可配置等级、持续时间、作用对象 `self` 或 `attacker`），也可以是直接回复
+      （`type: heal`，用 `fraction` 表示最大血量的比例，或用 `amount` 表示固定血量）。
     * 伤害倍率：`super_effective`（克制）、`not_very_effective`（抵抗）、`no_effect`（无效）、`custom`（自定义，
       读取 `damageMultiplierValue`）或不填。前三种直接使用属性克制配置里的倍率。
     * `ignoredByMoldBreaker` 决定破格（特性或招式）能否绕过该触发器，默认可以绕过。
     * 默认内置避雷针：受到电属性攻击时获得30秒力量I，同时伤害乘以 `no_effect_multiplier`。
+    * 默认内置储水：受到水属性攻击时伤害乘以 `no_effect_multiplier`，并用 `heal()` 回复自身最大血量的四分之一，
+      不使用瞬间治疗或再生状态效果。
     * 新增配置项 `activate_defensive_ability_trigger`（默认开启），`/reload` 即可应用数据包改动。
 
 # V0.11.4:
