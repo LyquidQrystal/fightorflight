@@ -10,20 +10,24 @@
 
 ### New Features:
 
-* Datapack-driven defensive ability triggers: when a Pokemon is hit by another Pokemon, the defender's ability can
-  apply mob effects and scale the damage of that hit.
+* Datapack-driven defensive triggers: when a Pokemon hits another entity, the defender can apply mob effects to
+  itself or to the attacker and scale the damage of that hit.
     * Triggers live in `data/<namespace>/fof_ability_trigger/*.json`; one file can be shared by several abilities.
-    * Conditions: ability id, move type and move name (empty lists mean "any").
+    * Selectors: `abilities` matches Pokemon defenders only, `entities` / `entityTypeTags` match any other living
+      entity only. The two lookups never overlap, so a file can carry both.
+    * Conditions: move type and move name (empty lists mean "any").
     * Effects: any mob effect with amplifier, duration in ticks and a target (`self` or `attacker`), or a direct heal
       (`type: heal`) using a `fraction` of the max health or a flat `amount` of health points.
     * Damage multiplier: `super_effective`, `not_very_effective`, `no_effect`, `custom` (with `damageMultiplierValue`)
       or none. The first three reuse the multipliers from the Type Effectiveness config.
     * `ignoredByMoldBreaker` decides whether Mold Breaker (ability or move) bypasses the trigger; it defaults to true.
-    * Lightning Rod is shipped by default: an Electric hit gives the defender Strength I for 30 seconds and the damage
-      is multiplied by `no_effect_multiplier`.
-    * Water Absorb is shipped by default: a Water hit is multiplied by `no_effect_multiplier` and heals the defender
-      for a quarter of its max health with `heal()`, without using the Instant Health or Regeneration status effects.
-    * New config option `activate_defensive_ability_trigger` (default true). `/reload` applies data changes.
+    * Shipped defaults: 17 abilities (Lightning Rod, Water Absorb, Volt Absorb, Earth Eater, Sap Sipper, Storm Drain,
+      Flash Fire, Well-Baked Body, Motor Drive, Dry Skin, Steam Engine, Thermal Exchange, Water Compaction, Justified,
+      Rattled, Levitate, Eelevate) and one entity example (`minecraft:magma_cube`). Most turn the matching type into
+      `no_effect_multiplier` and then heal a quarter of the max health (with `heal()`, not Instant Health or
+      Regeneration) or grant a 30 second stat boost; Dry Skin also takes 1.25x Fire damage. See the files for the
+      exact values.
+    * New config option `activate_defensive_trigger` (default true). `/reload` applies data changes.
 
 # V0.11.4:
 

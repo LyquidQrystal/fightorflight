@@ -78,9 +78,9 @@ This version is no longer server-side only. Try CobbleGuard if you want a server
 - Failed captures will be counted as provocation.(can be disabled in the config)
 - Strength and weakness can influence the pokemon's damage now(follow the Minecraft rule, mostly). Both the range attack and melee attack can benefit from this(I know these effects don't increase the damage of the projectiles in Minecraft.)
 - New config options: light_dependent_unprovoked_attack: The aggression system will only work in the dark areas if enabled.(Similar to the spiders in Minecraft, enabled by default)
-- **Defensive ability triggers(datapack)**: when a Pokemon is hit by another Pokemon, the defender's ability can grant effects and scale the damage of that hit. Lightning Rod and Water Absorb are shipped by default, everything else is data-driven.
+- **Defensive triggers(datapack)**: when a Pokemon hits another entity, the defender can react: a Pokemon through its ability, any other living entity through its entity type or entity type tags. The trigger can grant effects and scale the damage of that hit. A set of abilities plus one entity example ships by default, everything else is data-driven (see the datapack section below).
 
-## Datapack: defensive ability triggers
+## Datapack: defensive triggers
 Every file in `data/<namespace>/fof_ability_trigger/` describes one trigger. `/reload` applies changes.
 
 ```json
@@ -97,10 +97,11 @@ Every file in `data/<namespace>/fof_ability_trigger/` describes one trigger. `/r
 }
 ```
 
-- `abilities`: ability ids (case and separators are ignored). `types` and `moves` are whitelists; an empty list means "any".
-- `effects`: `target` is `self` (the ability owner) or `attacker`. `type` is `mob_effect` (`effect` id, `amplifier` zero based so Strength I is 0, `duration` in ticks) or `heal` (`fraction` of the max health, e.g. `0.25` for a quarter, or a flat `amount` of health points). The `type` field may be omitted on mob effect entries.
+- `abilities`: ability ids (case and separators are ignored). `entities` and `entityTypeTags` select non-Pokemon entities by their entity type id or entity type tag. **`abilities` only ever matches a Pokemon, and `entities`/`entityTypeTags` only ever match a non-Pokemon**, so a file that lists both is simply two independent triggers. `types` and `moves` are whitelists; an empty list means "any".
+- `effects`: `target` is `self` (the defender) or `attacker`. `type` is `mob_effect` (`effect` id, `amplifier` zero based so Strength I is 0, `duration` in ticks) or `heal` (`fraction` of the max health, e.g. `0.25` for a quarter, or a flat `amount` of health points). The `type` field may be omitted on mob effect entries.
 - `damageMultiplier`: `super_effective`, `not_very_effective`, `no_effect`, `custom` or omitted(none). The first three use the multipliers from the Type Effectiveness config; `custom` reads `damageMultiplierValue`.
 - `ignoredByMoldBreaker`: whether Mold Breaker (ability or move) skips this trigger. Defaults to `true`.
+- Shipped defaults: 17 abilities (Lightning Rod, Water Absorb, Volt Absorb, Earth Eater, Sap Sipper, Storm Drain, Flash Fire, Well-Baked Body, Motor Drive, Dry Skin, Steam Engine, Thermal Exchange, Water Compaction, Justified, Rattled, Levitate, Eelevate) and one entity example (`minecraft:magma_cube`). Most turn the matching type into `no_effect_multiplier` and then heal a quarter of the max health or grant a 30 second stat boost; Dry Skin also takes 1.25x Fire damage. Delete or override a file to change the behaviour.
 
 ## TODO
 ### Sometimes I will just write the update plan in CHANGELOG.md, check it if you're really interested in my future update plan.

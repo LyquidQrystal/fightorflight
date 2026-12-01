@@ -78,9 +78,9 @@
 * 捕获失败会激怒宝可梦.(可以在config关闭)
 * 力量和虚弱会影响宝可梦伤害(大部分接近mc自己的机制)近战和远程攻击都会享受到伤害的影响(我知道原版mc这些效果不影响弹射物伤害)
 * 新的config: light_dependent_unprovoked_attack: 启用后宝可梦只在黑暗地区才有可能敌对(类似于mc的蜘蛛，默认开启，需要先启动主动攻击)
-* **受击特性触发(数据包)**：宝可梦被另一只宝可梦攻击时，被攻击者的特性可以给双方施加效果并改变这次伤害。默认内置避雷针和储水，其余特性全部由数据包定义。
+* **受击触发(数据包)**：宝可梦攻击其他实体时，被攻击方可以做出反应：宝可梦靠特性，其他生物靠实体类型或实体类型标签。触发器可以给双方施加效果并改变这次伤害。默认内置一批特性和一个实体示例，其余全部由数据包定义（见下方数据包章节）。
 
-## 数据包：受击特性触发
+## 数据包：受击触发
 `data/<命名空间>/fof_ability_trigger/` 下的每个文件描述一个触发器，`/reload` 即可生效。
 
 ```json
@@ -97,10 +97,11 @@
 }
 ```
 
-- `abilities`：特性id（大小写、下划线、空格都会被忽略）。`types` 和 `moves` 是白名单，留空表示不限。
-- `effects`：`target` 为 `self`（特性持有者）或 `attacker`。`type` 可以是 `mob_effect`（`effect` 填状态效果id，`amplifier` 从0开始，力量I = 0，`duration` 单位是tick）或 `heal`（`fraction` 是最大血量的比例，例如 `0.25` 表示四分之一；也可以改用 `amount` 填固定血量）。状态效果条目可以省略 `type`。
+- `abilities`：特性id（大小写、下划线、空格都会被忽略）。`entities` 和 `entityTypeTags` 按实体类型 id 或实体类型标签选择**非宝可梦**实体。**`abilities` 只对宝可梦生效，`entities`/`entityTypeTags` 只对非宝可梦生效**，所以一个文件同时写两者等于两条互不干扰的触发。`types` 和 `moves` 是白名单，留空表示不限。
+- `effects`：`target` 为 `self`（被攻击方）或 `attacker`。`type` 可以是 `mob_effect`（`effect` 填状态效果id，`amplifier` 从0开始，力量I = 0，`duration` 单位是tick）或 `heal`（`fraction` 是最大血量的比例，例如 `0.25` 表示四分之一；也可以改用 `amount` 填固定血量）。状态效果条目可以省略 `type`。
 - `damageMultiplier`：`super_effective`（克制）、`not_very_effective`（抵抗）、`no_effect`（无效）、`custom`（自定义）或不填（不改变伤害）。前三种读取属性克制配置里的倍率，`custom` 读取 `damageMultiplierValue`。
 - `ignoredByMoldBreaker`：破格（特性或招式）能否绕过该触发器，不填时默认为 `true`。
+- 默认内置：17 个特性（避雷针、储水、蓄电、食土、食草、引水、引火、焦香之躯、电气引擎、干燥皮肤、蒸汽机、热交换、遇水凝固、正义之心、胆怯、飘浮、鳗鳗高升）和 1 个实体示例（`minecraft:magma_cube`，岩浆怪）。大多数是把对应属性改为 `no_effect_multiplier`，然后回复四分之一血量或获得 30 秒能力提升；干燥皮肤受到火属性攻击时还会承受 1.25 倍伤害。删掉或覆盖对应文件即可修改行为。
 
 
 ## TODO

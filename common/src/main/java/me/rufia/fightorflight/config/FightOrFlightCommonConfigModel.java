@@ -256,8 +256,8 @@ public class FightOrFlightCommonConfigModel implements ConfigData {
     @Comment("Use the classic type effect after hitting the enemy.(Levitate for the psychic type move,regeneration for grass type move)")
     public boolean activate_type_effect = false;
     @ConfigEntry.Category("Pokemon Damage and Effects")
-    @Comment("Abilities defined in fof_ability_trigger datapacks (Lightning Rod and similar) react to an incoming hit: apply effects and scale the damage")
-    public boolean activate_defensive_ability_trigger = true;
+    @Comment("Defensive triggers from fof_ability_trigger datapacks (abilities and entity types) react to an incoming hit: apply effects and scale the damage")
+    public boolean activate_defensive_trigger = true;
     @ConfigEntry.Category("Pokemon Damage and Effects")
     @Comment("Use the move effect after hitting the enemy(Inferno will always burn the target, Flamethrower has a 10% chance to burn the target.)")
     public boolean activate_move_effect = true;

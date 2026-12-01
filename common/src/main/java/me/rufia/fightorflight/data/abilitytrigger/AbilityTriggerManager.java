@@ -8,8 +8,10 @@ import me.rufia.fightorflight.data.abilitytrigger.FOFAbilityTrigger.CompiledEffe
 import me.rufia.fightorflight.data.abilitytrigger.FOFAbilityTrigger.EffectTarget;
 import me.rufia.fightorflight.utils.PokemonUtils;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 
 import java.util.ArrayList;
@@ -18,7 +20,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Runtime side of the {@code fof_ability_trigger} datapack: "the defender's ability reacts to an incoming hit".
+ * Runtime side of the {@code fof_ability_trigger} datapack: "the defender reacts to an incoming hit".
+ * <p>
+ * A Pokemon defender is matched through its ability, any other living entity through its entity type or its entity
+ * type tags. The two lookups never overlap: an entity selector can not match a Pokemon, because every Pokemon shares
+ * the single {@code cobblemon:pokemon} entity type.
  * <p>
  * Two entry points are used by the damage pipeline:
  * <ul>
@@ -30,12 +36,16 @@ import java.util.Map;
  */
 public final class AbilityTriggerManager {
     private static final Map<String, List<Compiled>> BY_ABILITY = new HashMap<>();
+    private static final Map<ResourceLocation, List<Compiled>> BY_ENTITY_TYPE = new HashMap<>();
+    private static final List<Compiled> BY_ENTITY_TAG = new ArrayList<>();
 
     private AbilityTriggerManager() {
     }
 
     public static void install(Map<ResourceLocation, FOFAbilityTrigger> loaded) {
-        Map<String, List<Compiled>> built = new HashMap<>();
+        Map<String, List<Compiled>> byAbility = new HashMap<>();
+        Map<ResourceLocation, List<Compiled>> byEntityType = new HashMap<>();
+        List<Compiled> byEntityTag = new ArrayList<>();
         int fileCount = 0;
         int triggerCount = 0;
         for (Map.Entry<ResourceLocation, FOFAbilityTrigger> entry : loaded.entrySet()) {
@@ -48,14 +58,26 @@ public final class AbilityTriggerManager {
                 continue;
             }
             for (Compiled single : compiled) {
-                built.computeIfAbsent(single.ability(), key -> new ArrayList<>()).add(single);
+                for (String ability : single.abilities()) {
+                    byAbility.computeIfAbsent(ability, key -> new ArrayList<>()).add(single);
+                }
+                for (ResourceLocation entityType : single.entities()) {
+                    byEntityType.computeIfAbsent(entityType, key -> new ArrayList<>()).add(single);
+                }
+                if (!single.entityTags().isEmpty()) {
+                    byEntityTag.add(single);
+                }
+                ++triggerCount;
             }
-            triggerCount += compiled.size();
             ++fileCount;
         }
         BY_ABILITY.clear();
-        BY_ABILITY.putAll(built);
-        CobblemonFightOrFlight.LOGGER.info("[FOF] {} ability trigger files processed, {} triggers registered.", fileCount, triggerCount);
+        BY_ABILITY.putAll(byAbility);
+        BY_ENTITY_TYPE.clear();
+        BY_ENTITY_TYPE.putAll(byEntityType);
+        BY_ENTITY_TAG.clear();
+        BY_ENTITY_TAG.addAll(byEntityTag);
+        CobblemonFightOrFlight.LOGGER.info("[FOF] {} defensive trigger files processed, {} triggers registered.", fileCount, triggerCount);
     }
 
     /**
@@ -66,14 +88,14 @@ public final class AbilityTriggerManager {
         if (attacker == null || target == null || target.level().isClientSide()) {
             return 1f;
         }
-        if (!(target instanceof PokemonEntity defender)) {
+        if (!(target instanceof LivingEntity victim)) {
             return 1f;
         }
-        if (!CobblemonFightOrFlight.commonConfig().activate_defensive_ability_trigger) {
+        if (!CobblemonFightOrFlight.commonConfig().activate_defensive_trigger) {
             return 1f;
         }
         String typeName = type == null ? attacker.getPokemon().getPrimaryType().getName() : type.getName();
-        List<Compiled> matched = matching(attacker, defender, typeName, moveName);
+        List<Compiled> matched = resolve(attacker, victim, typeName, moveName);
         if (matched.isEmpty()) {
             return 1f;
         }
@@ -92,14 +114,14 @@ public final class AbilityTriggerManager {
      *               still fire when the hit was fully negated, which is what an immunity ability is supposed to do.
      */
     public static void onMoveHit(PokemonEntity attacker, LivingEntity victim, String typeName, String moveName, boolean landed) {
-        if (attacker == null || !(victim instanceof PokemonEntity defender) || victim.level().isClientSide()) {
+        if (attacker == null || victim == null || victim.level().isClientSide()) {
             return;
         }
-        if (!CobblemonFightOrFlight.commonConfig().activate_defensive_ability_trigger) {
+        if (!CobblemonFightOrFlight.commonConfig().activate_defensive_trigger) {
             return;
         }
         String resolvedType = typeName == null || typeName.isEmpty() ? attacker.getPokemon().getPrimaryType().getName() : typeName;
-        List<Compiled> matched = matching(attacker, defender, resolvedType, moveName);
+        List<Compiled> matched = resolve(attacker, victim, resolvedType, moveName);
         if (matched.isEmpty()) {
             return;
         }
@@ -119,32 +141,54 @@ public final class AbilityTriggerManager {
                 continue;
             }
             for (CompiledEffect effect : trigger.effects()) {
-                LivingEntity receiver = effect.target() == EffectTarget.ATTACKER ? attacker : defender;
+                LivingEntity receiver = effect.target() == EffectTarget.ATTACKER ? attacker : victim;
                 if (receiver != null && receiver.isAlive()) {
                     applyEffect(effect, receiver, attacker);
                 }
             }
-            CobblemonFightOrFlight.LOGGER.debug("[FOF] Ability trigger {} fired on {} (type {}, move {})", trigger.ability(), defender.getName().getString(), resolvedType, moveName);
+            CobblemonFightOrFlight.LOGGER.debug("[FOF] Trigger {} fired on {} (type {}, move {})", trigger.describe(), victim.getName().getString(), resolvedType, moveName);
         }
     }
 
-    private static void applyEffect(CompiledEffect effect, LivingEntity receiver, PokemonEntity attacker) {
-        switch (effect) {
-            case FOFAbilityTrigger.CompiledMobEffect mobEffect ->
-                    receiver.addEffect(new MobEffectInstance(mobEffect.effect(), mobEffect.duration(), mobEffect.amplifier()), attacker);
-            case FOFAbilityTrigger.CompiledHeal heal -> {
-                float amount = heal.fraction() > 0f ? receiver.getMaxHealth() * heal.fraction() : heal.amount();
-                //heal() keeps the Pokemon hp in sync through the PokemonEntity heal mixin, and clamps to max health.
-                receiver.heal(amount);
-            }
+    private static List<Compiled> resolve(PokemonEntity attacker, LivingEntity victim, String typeName, String moveName) {
+        if (victim instanceof PokemonEntity pokemon) {
+            return matchingByAbility(attacker, pokemon, typeName, moveName);
         }
+        return matchingByEntityType(attacker, victim, typeName, moveName);
     }
 
-    private static List<Compiled> matching(PokemonEntity attacker, PokemonEntity defender, String typeName, String moveName) {
+    private static List<Compiled> matchingByAbility(PokemonEntity attacker, PokemonEntity defender, String typeName, String moveName) {
         if (BY_ABILITY.isEmpty()) {
             return List.of();
         }
         List<Compiled> candidates = BY_ABILITY.get(FOFAbilityTrigger.normalize(defender.getPokemon().getAbility().getName()));
+        return filter(candidates, attacker, typeName, moveName);
+    }
+
+    private static List<Compiled> matchingByEntityType(PokemonEntity attacker, LivingEntity defender, String typeName, String moveName) {
+        if (BY_ENTITY_TYPE.isEmpty() && BY_ENTITY_TAG.isEmpty()) {
+            return List.of();
+        }
+        List<Compiled> candidates = new ArrayList<>(1);
+        List<Compiled> byType = BY_ENTITY_TYPE.get(EntityType.getKey(defender.getType()));
+        if (byType != null) {
+            candidates.addAll(byType);
+        }
+        for (Compiled trigger : BY_ENTITY_TAG) {
+            if (candidates.contains(trigger)) {
+                continue;
+            }
+            for (TagKey<EntityType<?>> tag : trigger.entityTags()) {
+                if (defender.getType().is(tag)) {
+                    candidates.add(trigger);
+                    break;
+                }
+            }
+        }
+        return filter(candidates, attacker, typeName, moveName);
+    }
+
+    private static List<Compiled> filter(List<Compiled> candidates, PokemonEntity attacker, String typeName, String moveName) {
         if (candidates == null || candidates.isEmpty()) {
             return List.of();
         }
@@ -165,6 +209,18 @@ public final class AbilityTriggerManager {
             matched.add(trigger);
         }
         return matched;
+    }
+
+    private static void applyEffect(CompiledEffect effect, LivingEntity receiver, PokemonEntity attacker) {
+        switch (effect) {
+            case FOFAbilityTrigger.CompiledMobEffect mobEffect ->
+                    receiver.addEffect(new MobEffectInstance(mobEffect.effect(), mobEffect.duration(), mobEffect.amplifier()), attacker);
+            case FOFAbilityTrigger.CompiledHeal heal -> {
+                float amount = heal.fraction() > 0f ? receiver.getMaxHealth() * heal.fraction() : heal.amount();
+                //heal() keeps the Pokemon hp in sync through the PokemonEntity heal mixin, and clamps to max health.
+                receiver.heal(amount);
+            }
+        }
     }
 
     private static float multiplierOf(Compiled trigger) {

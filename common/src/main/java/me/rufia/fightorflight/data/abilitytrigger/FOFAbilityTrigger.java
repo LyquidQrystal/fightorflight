@@ -2,8 +2,12 @@ package me.rufia.fightorflight.data.abilitytrigger;
 
 import me.rufia.fightorflight.CobblemonFightOrFlight;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.entity.EntityType;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -13,15 +17,17 @@ import java.util.Set;
 /**
  * One json file inside {@code data/<namespace>/fof_ability_trigger/}.
  * <p>
- * When a Pokemon with one of {@link #abilities} is hit by a move that matches {@link #types} and {@link #moves},
- * the {@link #effects} are applied to {@link #target} and the damage of that hit is scaled by
- * {@link #damageMultiplier}.
+ * When an entity targeted by {@link #abilities} (Pokemon only) or by {@link #entities} / {@link #entityTypeTags}
+ * (non-Pokemon only) is hit by a move that matches {@link #types} and {@link #moves}, the {@link #effects} are applied
+ * to {@link #target} and the damage of that hit is scaled by {@link #damageMultiplier}.
  * <p>
- * The raw json is turned into immutable {@link Compiled} entries once, when the datapack is loaded, so a hit only
+ * The raw json is turned into an immutable {@link Compiled} entry once, when the datapack is loaded, so a hit only
  * pays for a hash lookup, a few set lookups and the effect application.
  */
 public class FOFAbilityTrigger {
     private final List<String> abilities;
+    private final List<String> entities;
+    private final List<String> entityTypeTags;
     private final List<String> types;
     private final List<String> moves;
     private final List<AbilityTriggerEffect> effects;
@@ -29,8 +35,12 @@ public class FOFAbilityTrigger {
     private final float damageMultiplierValue;
     private final Boolean ignoredByMoldBreaker;
 
-    public FOFAbilityTrigger(List<String> abilities, List<String> types, List<String> moves, List<AbilityTriggerEffect> effects, String damageMultiplier, float damageMultiplierValue, Boolean ignoredByMoldBreaker) {
+    public FOFAbilityTrigger(List<String> abilities, List<String> entities, List<String> entityTypeTags,
+                             List<String> types, List<String> moves, List<AbilityTriggerEffect> effects, String damageMultiplier,
+                             float damageMultiplierValue, Boolean ignoredByMoldBreaker) {
         this.abilities = abilities;
+        this.entities = entities;
+        this.entityTypeTags = entityTypeTags;
         this.types = types;
         this.moves = moves;
         this.effects = effects;
@@ -41,6 +51,14 @@ public class FOFAbilityTrigger {
 
     public List<String> getAbilities() {
         return abilities;
+    }
+
+    public List<String> getEntities() {
+        return entities;
+    }
+
+    public List<String> getEntityTypeTags() {
+        return entityTypeTags;
     }
 
     public List<String> getTypes() {
@@ -68,13 +86,17 @@ public class FOFAbilityTrigger {
     }
 
     /**
-     * Builds one entry per ability listed in the file. Malformed parts are logged and dropped here instead of
-     * producing a trigger that can never fire and is impossible to debug from in-game.
+     * Builds the runtime entry for this file. Malformed parts are logged and dropped here instead of producing a
+     * trigger that can never fire and is impossible to debug from in-game.
      */
     public List<Compiled> compile(ResourceLocation source) {
-        List<String> abilityIds = normalizeNames(abilities);
-        if (abilityIds.isEmpty()) {
-            CobblemonFightOrFlight.LOGGER.warn("[FOF] Ability trigger {} has no valid abilities, skipped.", source);
+        Set<String> abilityIds = new LinkedHashSet<>(normalizeNames(abilities));
+        Set<ResourceLocation> entityIds = new LinkedHashSet<>();
+        addEntityIds(entityIds, entities, source);
+        Set<TagKey<EntityType<?>>> entityTags = new LinkedHashSet<>();
+        addEntityTags(entityTags, entityTypeTags, source);
+        if (abilityIds.isEmpty() && entityIds.isEmpty() && entityTags.isEmpty()) {
+            CobblemonFightOrFlight.LOGGER.warn("[FOF] Ability trigger {} has no abilities, entities or entityTypeTags, skipped.", source);
             return List.of();
         }
         Set<String> typeFilter = new LinkedHashSet<>(normalizeNames(types));
@@ -94,11 +116,49 @@ public class FOFAbilityTrigger {
             return List.of();
         }
         boolean bypassedByMoldBreaker = ignoredByMoldBreaker == null || ignoredByMoldBreaker;
-        List<Compiled> result = new ArrayList<>(abilityIds.size());
-        for (String ability : abilityIds) {
-            result.add(new Compiled(ability, typeFilter, moveFilter, compiledEffects, mode, damageMultiplierValue, bypassedByMoldBreaker));
+        return List.of(new Compiled(abilityIds, entityIds, entityTags, typeFilter, moveFilter, compiledEffects, mode, damageMultiplierValue, bypassedByMoldBreaker));
+    }
+
+    private static void addEntityIds(Set<ResourceLocation> target, List<String> raw, ResourceLocation source) {
+        if (raw == null) {
+            return;
         }
-        return result;
+        for (String value : raw) {
+            if (value == null || value.isBlank()) {
+                continue;
+            }
+            ResourceLocation id = ResourceLocation.tryParse(value.trim());
+            if (id == null) {
+                CobblemonFightOrFlight.LOGGER.warn("[FOF] Ability trigger {} has an invalid entity id '{}', ignored.", source, value);
+                continue;
+            }
+            if (!BuiltInRegistries.ENTITY_TYPE.containsKey(id)) {
+                CobblemonFightOrFlight.LOGGER.warn("[FOF] Ability trigger {} references the unknown entity '{}', ignored.", source, id);
+                continue;
+            }
+            target.add(id);
+        }
+    }
+
+    private static void addEntityTags(Set<TagKey<EntityType<?>>> target, List<String> raw, ResourceLocation source) {
+        if (raw == null) {
+            return;
+        }
+        for (String value : raw) {
+            if (value == null || value.isBlank()) {
+                continue;
+            }
+            String stripped = value.trim();
+            if (stripped.startsWith("#")) {
+                stripped = stripped.substring(1);
+            }
+            ResourceLocation id = ResourceLocation.tryParse(stripped);
+            if (id == null) {
+                CobblemonFightOrFlight.LOGGER.warn("[FOF] Ability trigger {} has an invalid entity type tag '{}', ignored.", source, value);
+                continue;
+            }
+            target.add(TagKey.create(Registries.ENTITY_TYPE, id));
+        }
     }
 
     /**
@@ -201,15 +261,35 @@ public class FOFAbilityTrigger {
 
     /**
      * The runtime form of one ability entry: filters are normalized sets, so matching is O(1) per condition.
+     * <p>
+     * {@code abilities} only ever matches a Pokemon defender, while {@code entities} and {@code entityTags} only ever
+     * match a non-Pokemon defender, so a file that lists both simply describes two independent triggers.
      *
      * @param ignoredByMoldBreaker whether Mold Breaker (ability or move) cancels this trigger
      */
-    public record Compiled(String ability, Set<String> types, Set<String> moves, List<CompiledEffect> effects,
+    public record Compiled(Set<String> abilities, Set<ResourceLocation> entities, Set<TagKey<EntityType<?>>> entityTags,
+                           Set<String> types, Set<String> moves, List<CompiledEffect> effects,
                            DamageMode damageMode, float damageMultiplierValue, boolean ignoredByMoldBreaker) {
         public Compiled {
+            abilities = Set.copyOf(abilities);
+            entities = Set.copyOf(entities);
+            entityTags = Set.copyOf(entityTags);
             types = Set.copyOf(types);
             moves = Set.copyOf(moves);
             effects = List.copyOf(effects);
+        }
+
+        /**
+         * Short human readable selector, used by the debug log.
+         */
+        public String describe() {
+            if (!abilities.isEmpty()) {
+                return "ability " + abilities.iterator().next();
+            }
+            if (!entities.isEmpty()) {
+                return "entity " + entities.iterator().next();
+            }
+            return "entity tag " + entityTags.iterator().next().location();
         }
     }
 }
