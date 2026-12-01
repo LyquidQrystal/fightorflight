@@ -1,0 +1,14 @@
+{
+  "abilities": [
+    "levitate"
+  ],
+  "types": [
+    "ground"
+  ],
+  "moves": [],
+  "effects": [
+  ],
+  "damageMultiplier": "no_effect",
+  "damageMultiplierValue": 0.0,
+  "ignoredByMoldBreaker": true
+}

@@ -1,0 +1,21 @@
+{
+  "abilities": [
+    "motordrive"
+  ],
+  "types": [
+    "electric"
+  ],
+  "moves": [],
+  "effects": [
+    {
+      "type": "mob_effect",
+      "effect": "minecraft:speed",
+      "amplifier": 0,
+      "duration": 600,
+      "target": "self"
+    }
+  ],
+  "damageMultiplier": "no_effect",
+  "damageMultiplierValue": 0.0,
+  "ignoredByMoldBreaker": true
+}

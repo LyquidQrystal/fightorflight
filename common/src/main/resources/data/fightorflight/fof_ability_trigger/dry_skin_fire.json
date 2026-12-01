@@ -1,0 +1,14 @@
+{
+  "abilities": [
+    "dryskin"
+  ],
+  "types": [
+    "fire"
+  ],
+  "moves": [],
+  "effects": [
+  ],
+  "damageMultiplier": "custom",
+  "damageMultiplierValue": 1.25,
+  "ignoredByMoldBreaker": true
+}

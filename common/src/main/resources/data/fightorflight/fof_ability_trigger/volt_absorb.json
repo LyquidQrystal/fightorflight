@@ -1,0 +1,19 @@
+{
+  "abilities": [
+    "voltabsorb"
+  ],
+  "types": [
+    "electric"
+  ],
+  "moves": [],
+  "effects": [
+    {
+      "type": "heal",
+      "target": "self",
+      "fraction": 0.25
+    }
+  ],
+  "damageMultiplier": "no_effect",
+  "damageMultiplierValue": 0.0,
+  "ignoredByMoldBreaker": true
+}

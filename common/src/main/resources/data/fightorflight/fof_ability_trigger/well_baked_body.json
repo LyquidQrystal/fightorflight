@@ -1,0 +1,21 @@
+{
+  "abilities": [
+    "wellbakedbody"
+  ],
+  "types": [
+    "fire"
+  ],
+  "moves": [],
+  "effects": [
+    {
+      "type": "mob_effect",
+      "effect": "minecraft:resistance",
+      "amplifier": 1,
+      "duration": 600,
+      "target": "self"
+    }
+  ],
+  "damageMultiplier": "no_effect",
+  "damageMultiplierValue": 0.0,
+  "ignoredByMoldBreaker": true
+}

@@ -1,0 +1,22 @@
+{
+  "abilities": [
+    "steamengine"
+  ],
+  "types": [
+    "water",
+    "fire"
+  ],
+  "moves": [],
+  "effects": [
+    {
+      "type": "mob_effect",
+      "effect": "minecraft:speed",
+      "amplifier": 5,
+      "duration": 600,
+      "target": "self"
+    }
+  ],
+  "damageMultiplier": "none",
+  "damageMultiplierValue": 0.0,
+  "ignoredByMoldBreaker": true
+}

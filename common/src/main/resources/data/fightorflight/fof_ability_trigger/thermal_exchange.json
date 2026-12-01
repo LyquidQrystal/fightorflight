@@ -1,0 +1,21 @@
+{
+  "abilities": [
+    "thermalexchange"
+  ],
+  "types": [
+    "fire"
+  ],
+  "moves": [],
+  "effects": [
+    {
+      "type": "mob_effect",
+      "effect": "minecraft:strength",
+      "amplifier": 0,
+      "duration": 600,
+      "target": "self"
+    }
+  ],
+  "damageMultiplier": "none",
+  "damageMultiplierValue": 0.0,
+  "ignoredByMoldBreaker": true
+}
