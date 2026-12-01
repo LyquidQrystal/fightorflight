@@ -6,7 +6,7 @@
 * Add a config option for the interval between Alpha switching moves.
 * Json file driven species behaviour
 
-# Unreleased:
+# V0.11.4:
 
 ### New Features:
 
@@ -23,16 +23,11 @@
     * `ignoredByMoldBreaker` decides whether Mold Breaker (ability or move) bypasses the trigger; it defaults to true.
     * Shipped defaults: 17 abilities (Lightning Rod, Water Absorb, Volt Absorb, Earth Eater, Sap Sipper, Storm Drain,
       Flash Fire, Well-Baked Body, Motor Drive, Dry Skin, Steam Engine, Thermal Exchange, Water Compaction, Justified,
-      Rattled, Levitate, Eelevate) and one entity example (`minecraft:magma_cube`). Most turn the matching type into
+      Rattled, Levitate, Eelevate) and one entity example (`minecraft:magma_cube` will grand Resistance I for 30 seconds. It's weaker than Water Compaction ability because it's just a demo). Most turn the matching type into
       `no_effect_multiplier` and then heal a quarter of the max health (with `heal()`, not Instant Health or
       Regeneration) or grant a 30 second stat boost; Dry Skin also takes 1.25x Fire damage. See the files for the
-      exact values.
+      exact values.(Idk if anyone care, but Flash Fire ability only increase the Fire-type move damage in the core series, but I'm lazy so it works like Sap Sipper now)
     * New config option `activate_defensive_trigger` (default true). `/reload` applies data changes.
-
-# V0.11.4:
-
-### New Features:
-
 * Config screen. Use command /fofconfig to open the screen. Can be accessed in the mod menu from the NeoForge side.
   Fabric side doesn't support the ModMenu currently.
 * Add charge moves to melee attacks: when a Pokemon uses a charge move, it charges forward and damages every target
