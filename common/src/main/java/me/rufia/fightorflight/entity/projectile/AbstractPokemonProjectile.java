@@ -23,6 +23,7 @@ public abstract class AbstractPokemonProjectile extends ThrowableProjectile impl
     private static final EntityDataAccessor<String> type = SynchedEntityData.defineId(AbstractPokemonProjectile.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Float> damage = SynchedEntityData.defineId(AbstractPokemonProjectile.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<String> moveName = SynchedEntityData.defineId(AbstractPokemonProjectile.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Integer> targetId = SynchedEntityData.defineId(AbstractPokemonProjectile.class, EntityDataSerializers.INT);
 
     public AbstractPokemonProjectile(EntityType<? extends AbstractPokemonProjectile> entityType, Level level) {
         super(entityType, level);
@@ -58,6 +59,7 @@ public abstract class AbstractPokemonProjectile extends ThrowableProjectile impl
         compound.putString("Type", this.entityData.get(type));
         compound.putFloat("Damage", this.entityData.get(damage));
         compound.putString("MoveName", this.entityData.get(moveName));
+        compound.putInt("TargetId", this.entityData.get(targetId));
     }
 
     @Override
@@ -66,6 +68,7 @@ public abstract class AbstractPokemonProjectile extends ThrowableProjectile impl
         this.entityData.set(type, compound.getString("Type"));
         this.entityData.set(damage, compound.getFloat("Damage"));
         this.entityData.set(moveName, compound.getString("MoveName"));
+        this.entityData.set(targetId, compound.getInt("TargetId"));
     }
 
     protected void makeParticle(int particleAmount) {
@@ -105,6 +108,18 @@ public abstract class AbstractPokemonProjectile extends ThrowableProjectile impl
         this.entityData.set(moveName, name == null ? "" : name);
     }
 
+    /**
+     * The entity this projectile was aimed at, or 0 when it was fired without a target. Used to notice that the
+     * projectile hit something else than the entity the damage was rolled for.
+     */
+    public int getTargetId() {
+        return this.entityData.get(targetId);
+    }
+
+    public void setTargetId(int id) {
+        this.entityData.set(targetId, id);
+    }
+
     public void applyTypeEffect(PokemonEntity pokemonEntity, LivingEntity hurtTarget) {
         if (!Objects.equals(getElementalType(), pokemonEntity.getPokemon().getPrimaryType().getName())) {
             PokemonAttackEffect.applyTypeEffect(pokemonEntity, hurtTarget, getElementalType());
@@ -118,6 +133,7 @@ public abstract class AbstractPokemonProjectile extends ThrowableProjectile impl
         builder.define(type, "normal");
         builder.define(damage, 1f);
         builder.define(moveName, "");
+        builder.define(targetId, 0);
     }
 
     protected void onHitEntity(EntityHitResult result) {

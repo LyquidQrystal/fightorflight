@@ -144,7 +144,13 @@ public class PokemonArrow extends AbstractPokemonProjectile {
     protected boolean hurtTarget(PokemonEntity pokemonEntity, LivingEntity target) {
         DamageSource damageSource = this.damageSources().indirectMagic(this, pokemonEntity);
         float damage = getDamage();
-        if (pokemonEntity != null && pokemonEntity.getOwner() instanceof Player) {
+        boolean shooterAvailable = pokemonEntity != null && !pokemonEntity.isRemoved();
+        boolean hitsAnotherTarget = getTargetId() != 0 && getTargetId() != target.getId();
+        if (hitsAnotherTarget && shooterAvailable) {
+            //The stored damage was rolled against the entity we aimed at, so it has to be rolled again for the
+            //entity we actually hit.
+            damage = recalculateDamage(pokemonEntity, target);
+        } else if (shooterAvailable && pokemonEntity.getOwner() instanceof Player) {
             Move move = PokemonUtils.getMove(pokemonEntity);
             if (move != null) {
                 damage = PokemonAttackEffect.calculatePokemonDamage(pokemonEntity, target, move);
@@ -176,6 +182,21 @@ public class PokemonArrow extends AbstractPokemonProjectile {
             return true;
         }
         return false;
+    }
+
+    /**
+     * Rolls the damage again for the entity that was actually hit. The move the projectile was fired with is
+     * preferred over the current move, because the Pokemon may have switched moves while the projectile was flying.
+     */
+    private float recalculateDamage(PokemonEntity pokemonEntity, LivingEntity target) {
+        if (getMoveName().isEmpty()) {
+            return PokemonAttackEffect.calculatePokemonDamage(pokemonEntity, target, true);
+        }
+        Move move = PokemonUtils.findMove(pokemonEntity, getMoveName());
+        if (move != null && getMoveName().equals(move.getName())) {
+            return PokemonAttackEffect.calculatePokemonDamage(pokemonEntity, target, move);
+        }
+        return getDamage();
     }
 
     protected void onHitBlock(BlockHitResult result) {

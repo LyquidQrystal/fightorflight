@@ -568,10 +568,13 @@ public class PokemonAttackEffect {
 
     public static void applyOnUseEffect(PokemonEntity pokemonEntity, LivingEntity hurtTarget, Move move) {
         Level level = pokemonEntity.level();
-        if (move == null || level.isClientSide) {
+        if (move == null || hurtTarget == null || level.isClientSide) {
             return;
         }
         if (canUseMove(pokemonEntity) && CobblemonFightOrFlight.commonConfig().activate_move_effect && MoveData.moveData.containsKey(move.getName())) {
+            if (TypeEffectiveness.calcTypeEffectiveness(pokemonEntity, hurtTarget) <= CobblemonFightOrFlight.commonConfig().no_effect_multiplier) {
+                return;
+            }
             for (MoveData data : MoveData.moveData.get(move.getName())) {
                 if (data.isOnUse()) {
                     data.invoke(pokemonEntity, hurtTarget);
@@ -640,9 +643,11 @@ public class PokemonAttackEffect {
         }
 
         if (canUseMove(pokemonEntity) && CobblemonFightOrFlight.commonConfig().activate_move_effect && MoveData.moveData.containsKey(move.getName())) {
-            for (MoveData data : MoveData.moveData.get(move.getName())) {
-                if (data.isOnHit() && targetIsHurt) {
-                    data.invoke(pokemonEntity, hurtTarget);
+            if (!(AbilityTriggerManager.damageMultiplier(pokemonEntity, hurtTarget, modifyElementalTypeByAbility(pokemonEntity, move), moveName) <= CobblemonFightOrFlight.commonConfig().no_effect_multiplier || TypeEffectiveness.calcTypeEffectiveness(pokemonEntity, hurtTarget) <= CobblemonFightOrFlight.commonConfig().no_effect_multiplier)) {
+                for (MoveData data : MoveData.moveData.get(move.getName())) {
+                    if (data.isOnHit() && targetIsHurt) {
+                        data.invoke(pokemonEntity, hurtTarget);
+                    }
                 }
             }
         }
@@ -668,6 +673,7 @@ public class PokemonAttackEffect {
         }
         projectile.setElementalType(modifyElementalTypeByAbility(pokemonEntity, move).getName());
         projectile.setMoveName(move.getName());
+        projectile.setTargetId(target.getId());
         projectile.setDamage(calculatePokemonDamage(pokemonEntity, target, move));
         pokemonEntity.level().addFreshEntity(projectile);
     }
@@ -675,6 +681,7 @@ public class PokemonAttackEffect {
     public static void addProjectileEntity(PokemonEntity pokemonEntity, LivingEntity target, AbstractPokemonProjectile projectile) {
         projectile.setElementalType(pokemonEntity.getPokemon().getPrimaryType().getName());
         projectile.setMoveName("");
+        projectile.setTargetId(target.getId());
         projectile.setDamage(calculatePokemonDamage(pokemonEntity, target, true));
         pokemonEntity.level().addFreshEntity(projectile);
     }

@@ -100,8 +100,13 @@ public final class AbilityTriggerManager {
             return 1f;
         }
         float multiplier = 1f;
+        float noEffectMultiplier = CobblemonFightOrFlight.commonConfig().no_effect_multiplier;
         for (Compiled trigger : matched) {
-            multiplier *= multiplierOf(trigger);
+            float singleMultiplier = multiplierOf(trigger);
+            if (singleMultiplier == noEffectMultiplier) {
+                return singleMultiplier;
+            }
+            multiplier *= singleMultiplier;
         }
         return multiplier;
     }
