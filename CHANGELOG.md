@@ -52,7 +52,7 @@
 * Fix the bug that wild Pokemon can be hurt even if player hurting pokemon is disabled.
 * An arrow that hits an entity other than the one it was fired at rolls the damage again for the actual victim,
   as long as the shooter is still around.
-* A move effect that is triggered on-use/on-hit no longer applies when the move is ineffective against the target.
+* A move effect that is triggered on-use/on-hit no longer applies when the move has no effect against the target.
 
 # V0.11.3:
 

@@ -536,7 +536,7 @@ public class PokemonUtils {
         if (moveName == null || moveName.isEmpty()) {
             return false;
         }
-        return Arrays.stream(CobblemonFightOrFlight.moveConfig().mold_breaker_like_moves).toList().contains(moveName);//TODO
+        return Arrays.stream(CobblemonFightOrFlight.moveConfig().mold_breaker_like_moves).toList().contains(moveName);
     }
 
     public static boolean isSheerForce(PokemonEntity pokemonEntity) {
