@@ -46,6 +46,10 @@ import java.util.*;
 import java.util.List;
 
 public class PokemonAttackEffect {
+    private static final Set<String> COBBLEMON_IMPACT_TYPES = Set.of(
+            "normal", "fire", "water", "electric", "grass", "ice", "fighting", "poison", "ground",
+            "flying", "psychic", "bug", "rock", "ghost", "dragon", "dark", "steel", "fairy");
+
     public static SimpleParticleType getParticleFromType(String name) {
         String nameLower = name.toLowerCase();
         return switch (nameLower) {
@@ -68,6 +72,15 @@ public class PokemonAttackEffect {
             case "normal" -> ParticleTypes.CRIT;
             default -> ParticleTypes.CRIT;
         };
+    }
+
+    /**
+     * The Cobblemon bedrock effect id ({@code cobblemon:impact_<type>}) that matches an elemental type.
+     * Cobblemon 1.8.x ships an {@code impact_*} effect for all 18 types; an unknown type falls back to normal.
+     */
+    public static String getParticleFromTypeCobblemon(String name) {
+        String nameLower = name == null ? "normal" : name.toLowerCase(Locale.ROOT);
+        return "cobblemon:impact_" + (COBBLEMON_IMPACT_TYPES.contains(nameLower) ? nameLower : "normal");
     }
 
     public static Color getColorFromType(String typeName) {
@@ -118,10 +131,6 @@ public class PokemonAttackEffect {
             case "normal" -> CobblemonItems.SILK_SCARF;
             default -> CobblemonItems.SILK_SCARF;
         };
-    }
-
-    public static SimpleParticleType getParticleFromType(ElementalType type) {
-        return getParticleFromType(type.getName());
     }
 
     public static Color getColorFromType(ElementalType type) {
@@ -544,7 +553,14 @@ public class PokemonAttackEffect {
         if (typeName == null) {
             return;
         }
-        PokemonUtils.makeParticle(particleAmount, entity, getParticleFromType(typeName));
+        if (CobblemonFightOrFlight.visualEffectConfig().use_vanilla_particle) {
+            PokemonUtils.makeParticle(particleAmount, entity, getParticleFromType(typeName));
+        }
+        if (CobblemonFightOrFlight.visualEffectConfig().use_cobblemon_particle) {
+            // particleAmount is a vanilla-particle count; the bedrock effect is one emitter that fires its own
+            // built-in burst, so it is spawned once per call and the amount does not apply to this branch.
+            BedrockParticleUtils.spawnAtEntity(entity.level(), getParticleFromTypeCobblemon(typeName), entity);
+        }
     }
 
     public static void applyBeforeUseEffect(PokemonEntity pokemonEntity, LivingEntity hurtTarget, Move move) {
@@ -1198,7 +1214,7 @@ public class PokemonAttackEffect {
         }
         float radius = PokemonUtils.getChargeHitRadius(pokemonEntity, move);
         float height = PokemonUtils.getChargeHitHeight(pokemonEntity, move);
-        SimpleParticleType particle = getParticleFromType(modifyElementalTypeByAbility(pokemonEntity, move));
+        SimpleParticleType particle = getParticleFromType(modifyElementalTypeByAbility(pokemonEntity, move).getName());
         int count = Mth.clamp((int) (8.0f + radius * 10.0f + height * 4.0f), 8, 48);
         serverLevel.sendParticles(particle,
                 pokemonEntity.getX(),

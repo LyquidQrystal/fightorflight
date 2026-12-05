@@ -33,6 +33,10 @@ public class FightOrFlightVisualEffectConfigModel implements ConfigData {
             "solarblade", "behemothblade", "stoneaxe", "ceaselessedge", "populationbomb", "kowtowcleave",
             "psyblade", "bitterblade", "aquacutter", "mightycleave", "tachyoncutter", "spacialrend"
     };
+    @Comment("If true, elemental type effects are drawn with vanilla Minecraft particles.")
+    public boolean use_vanilla_particle = false;
+    @Comment("If true, elemental type effects are drawn with the Cobblemon bedrock particle cobblemon:impact_<type>. Both this and use_vanilla_particle may be enabled at once.")
+    public boolean use_cobblemon_particle = true;
     @Comment("If you want to enable the move indicator?")
     public boolean enable_move_indicator = true;
     @Comment("Set the size of the move indicator")
