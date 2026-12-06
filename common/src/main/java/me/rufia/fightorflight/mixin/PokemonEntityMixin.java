@@ -641,6 +641,9 @@ public abstract class PokemonEntityMixin extends TamableAnimal implements Pokemo
     @Inject(method = "tick", at = @At("TAIL"))
     private void fof$chargeTick(CallbackInfo ci) {
         this.tickCharge();
+        if (!level().isClientSide) {
+            MoveCastLock.tick((PokemonEntity) (Object) this);
+        }
     }
 
     @Override

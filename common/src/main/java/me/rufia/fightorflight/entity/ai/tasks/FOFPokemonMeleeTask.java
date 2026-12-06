@@ -6,6 +6,9 @@ import me.rufia.fightorflight.CobblemonFightOrFlight;
 import me.rufia.fightorflight.PokemonInterface;
 import me.rufia.fightorflight.entity.PokemonAttackEffect;
 import me.rufia.fightorflight.utils.FOFUtils;
+import me.rufia.fightorflight.utils.MoveAnimationPlayback;
+import me.rufia.fightorflight.utils.MoveAnimationTiming;
+import me.rufia.fightorflight.utils.MoveCastLock;
 import me.rufia.fightorflight.utils.PokemonUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -52,6 +55,11 @@ public class FOFPokemonMeleeTask {
     }
 
     protected static boolean canPerformAttack(PokemonEntity pokemonEntity, LivingEntity entity) {
+        if (PokemonAttackEffect.hasPendingDelayedHit(pokemonEntity)) {
+            // The previous swing's hit is still waiting for its animation to finish; starting another swing would
+            // replay the animation and reset the cooldown indicator while the first hit has not landed yet.
+            return false;
+        }
         if (!pokemonEntity.getSensing().hasLineOfSight(entity)) {
             return false;
         }
@@ -78,16 +86,44 @@ public class FOFPokemonMeleeTask {
             if (PokemonAttackEffect.canUseMove(pokemonEntity) && move != null) {
                 if (Arrays.stream(CobblemonFightOrFlight.moveConfig().self_centered_aoe_moves).toList().contains(move.getName())
                         && !PokemonUtils.isActiveChargeMove(move)) {
-                    PokemonAttackEffect.dealAoEDamage(pokemonEntity, pokemonEntity, true, PokemonUtils.isMeleeAttackMove(move));
-                    if (PokemonUtils.isPhysicalMove(move)) {
-                        PokemonUtils.sendAnimationPacket(pokemonEntity, "physical");
-                    } else {
-                        PokemonUtils.sendAnimationPacket(pokemonEntity, "special");
+                    // Same order as the regular melee path: the move's own animation when it has one (otherwise the
+                    // generic contact action), then the damage, which waits for the animation if it can be timed.
+                    MoveAnimationPlayback.Result burstAnimation = MoveAnimationPlayback.play(pokemonEntity, move, null);
+                    if (!burstAnimation.played()) {
+                        PokemonUtils.sendAnimationPacket(pokemonEntity, PokemonUtils.isPhysicalMove(move) ? "physical" : "special");
+                    }
+                    Runnable burst = () -> PokemonAttackEffect.dealAoEDamage(
+                            pokemonEntity, pokemonEntity, true, PokemonUtils.isMeleeAttackMove(move));
+                    float burstSeconds = burstAnimation.actorAnimationEnd();
+                    if (!PokemonAttackEffect.scheduleDelayedSelfAction(pokemonEntity, move, burst, burstSeconds)) {
+                        burst.run();
                     }
                     return true;
                 }
             }
-            PokemonUtils.sendAnimationPacket(pokemonEntity, "physical");
+            boolean delaying = PokemonAttackEffect.shouldDelayHitUntilAnimationEnd(pokemonEntity, move);
+            if (delaying && PokemonAttackEffect.hasPendingDelayedHit(pokemonEntity)) {
+                // A hit for this Pokemon is already in flight; do not stack another one, and do not replay the
+                // cast animation for it.
+                return true;
+            }
+            MoveAnimationPlayback.Result played = MoveAnimationPlayback.play(pokemonEntity, move, hurtTarget);
+            if (!played.played()) {
+                PokemonUtils.sendAnimationPacket(pokemonEntity, "physical");
+            } else if (CobblemonFightOrFlight.visualEffectConfig().freeze_movement_while_casting) {
+                // Stand still while the animation plays: a moving Pokemon keeps switching poses, and pose
+                // transitions are what used to mask the move animation.
+                MoveCastLock.lock(pokemonEntity, played.actorAnimationEnd());
+            }
+            if (delaying) {
+                // The playback already walked the timeline and knows when the animation it just sent ends; only fall
+                // back to the estimate when that animation could not be measured.
+                float seconds = played.actorAnimationEnd() > 0.05f
+                        ? played.actorAnimationEnd()
+                        : MoveAnimationTiming.resolve(move.getName()).hitDelaySeconds();
+                PokemonAttackEffect.scheduleDelayedMeleeHit(pokemonEntity, hurtTarget, move, seconds);
+                return true;
+            }
             return PokemonAttackEffect.pokemonAttack(pokemonEntity, hurtTarget);
         }
 

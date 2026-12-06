@@ -37,6 +37,12 @@ public class FightOrFlightVisualEffectConfigModel implements ConfigData {
     public boolean use_vanilla_particle = false;
     @Comment("If true, elemental type effects are drawn with the Cobblemon bedrock particle cobblemon:impact_<type>. Both this and use_vanilla_particle may be enabled at once.")
     public boolean use_cobblemon_particle = true;
+    @Comment("Experimental: hold a melee hit until the move's Cobblemon action_effect animation has finished, using a server-side estimate of its length. Only moves with a measurable animation are delayed.")
+    public boolean delay_melee_hit_until_animation_end = false;
+    @Comment("Experimental: play the move's own Cobblemon action_effect animation on the Pokemon instead of the generic physical/special/status animation. Falls back to the generic one for moves Cobblemon has no timeline for.")
+    public boolean play_move_action_effect_animation = false;
+    @Comment("Experimental: stand still while a move animation plays. Movement alone does not stop the client from recomputing the pose, so this is cosmetic only; the real guard is client side.")
+    public boolean freeze_movement_while_casting = false;
     @Comment("If you want to enable the move indicator?")
     public boolean enable_move_indicator = true;
     @Comment("Set the size of the move indicator")

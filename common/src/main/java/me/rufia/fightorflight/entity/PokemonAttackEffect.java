@@ -4,6 +4,7 @@ import com.cobblemon.mod.common.CobblemonItems;
 import com.cobblemon.mod.common.api.moves.Move;
 import com.cobblemon.mod.common.api.types.ElementalType;
 import com.cobblemon.mod.common.api.types.ElementalTypes;
+import com.cobblemon.mod.common.api.scheduling.ServerTaskTracker;
 import com.cobblemon.mod.common.entity.pokemon.PokemonEntity;
 import com.cobblemon.mod.common.pokemon.Pokemon;
 import me.rufia.fightorflight.CobblemonFightOrFlight;
@@ -17,6 +18,7 @@ import me.rufia.fightorflight.utils.event.move.FOFShootArrowEvent;
 import me.rufia.fightorflight.utils.event.move.FOFShootBulletEvent;
 import me.rufia.fightorflight.utils.event.move.FOFShootTracingBulletEvent;
 import me.rufia.fightorflight.utils.explosion.FOFExplosion;
+import kotlin.Unit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
@@ -44,11 +46,27 @@ import net.minecraft.world.phys.Vec3;
 import java.awt.*;
 import java.util.*;
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class PokemonAttackEffect {
     private static final Set<String> COBBLEMON_IMPACT_TYPES = Set.of(
             "normal", "fire", "water", "electric", "grass", "ice", "fighting", "poison", "ground",
             "flying", "psychic", "bug", "rock", "ghost", "dragon", "dark", "steel", "fairy");
+
+    /**
+     * Entities whose melee hit has been scheduled but has not landed yet, by entity id.
+     */
+    private static final Set<Integer> PENDING_DELAYED_HITS = ConcurrentHashMap.newKeySet();
+
+    /**
+     * Move names whose gate decision has already been logged, so the log line appears once per move.
+     */
+    private static final Set<String> GATE_LOGGED_MOVES = ConcurrentHashMap.newKeySet();
+
+    /**
+     * Trace keys already logged, so the temporary diagnostics stay one line per move.
+     */
+    private static final Set<String> TRACE_LOGGED = ConcurrentHashMap.newKeySet();
 
     public static SimpleParticleType getParticleFromType(String name) {
         String nameLower = name.toLowerCase();
@@ -549,6 +567,141 @@ public class PokemonAttackEffect {
         makeTypeEffectParticle(particleAmount, target, modifyElementalTypeByAbility(pokemonEntity, move).getName());
     }
 
+    /**
+     * Experimental gate for "the hit lands when the animation is over": only true when the option is on, the move
+     * has a Cobblemon timeline whose animation length the server could measure, and we are on the server.
+     */
+    public static boolean shouldDelayHitUntilAnimationEnd(PokemonEntity pokemonEntity, Move move) {
+        if (!CobblemonFightOrFlight.visualEffectConfig().delay_melee_hit_until_animation_end) {
+            return false;
+        }
+        if (move == null || pokemonEntity.level().isClientSide) {
+            return false;
+        }
+        MoveAnimationTiming.Result timing = MoveAnimationTiming.resolve(move.getName());
+        if (GATE_LOGGED_MOVES.add(move.getName())) {
+            // No delay number here: the authoritative delay is measured by MoveAnimationPlayback and logged by
+            // scheduleDelayedMeleeHit. This line only answers "does this move wait at all".
+            CobblemonFightOrFlight.LOGGER.info("[FOF] hit gate: move={} timeline={} shouldDelay={} registry={}",
+                    move.getName(), timing.timelineId(), timing.shouldDelayHit(), MoveAnimationTiming.registrySize());
+        }
+        return timing.shouldDelayHit();
+    }
+
+    /**
+     * Schedules the melee hit for the moment the move's animation should be done. The caller has already sent the
+     * animation packet, so this only moves the damage (and everything that hangs off it) later.
+     */
+    public static void scheduleDelayedMeleeHit(PokemonEntity pokemonEntity, Entity hurtTarget, Move move) {
+        scheduleDelayedMeleeHit(pokemonEntity, hurtTarget, move,
+                MoveAnimationTiming.resolve(move.getName()).hitDelaySeconds());
+    }
+
+    /**
+     * @param seconds delay measured by {@code MoveAnimationPlayback}, i.e. when the animation it just sent ends. This
+     *                is preferred over {@link MoveAnimationTiming}: the playback walk is the one whose timing the
+     *                animation actually follows.
+     */
+    public static void scheduleDelayedMeleeHit(PokemonEntity pokemonEntity, Entity hurtTarget, Move move, float seconds) {
+        if (!PENDING_DELAYED_HITS.add(pokemonEntity.getId())) {
+            traceOnce("skip-pending:" + move.getName(), "hit gate skipped (a hit is already in flight): move={}", move.getName());
+            return;
+        }
+        if (pokemonEntity.getServer() == null) {
+            PENDING_DELAYED_HITS.remove(pokemonEntity.getId());
+            traceOnce("no-server:" + move.getName(), "hit gate could not schedule: move={} has no server", move.getName());
+            return;
+        }
+        traceOnce("scheduled:" + move.getName(),
+                "delayed hit scheduled: move={} seconds={} (timeline estimate {}s, used only when the animation could not be measured)",
+                move.getName(), seconds, MoveAnimationTiming.resolve(move.getName()).hitDelaySeconds());
+        // A charge move legitimately starts out of melee reach, up to charge_distance away, so the plain 8 block
+        // guard would drop it.
+        double maxDistance = 8.0D;
+        if (PokemonUtils.isActiveChargeMove(move)) {
+            maxDistance = Math.max(maxDistance, CobblemonFightOrFlight.moveConfig().charge_distance + 2.0D);
+        }
+        double maxDistanceSqr = maxDistance * maxDistance;
+        // MinecraftServer#tell only submits the runnable to the server thread; it ignores TickTask#getTick and
+        // therefore fires the same tick. Cobblemon's own tracker is the tick-driven scheduler its timelines use.
+        ServerTaskTracker.INSTANCE.after(seconds, () -> {
+            PENDING_DELAYED_HITS.remove(pokemonEntity.getId());
+            traceOnce("firing:" + move.getName(), "delayed hit firing: move={} alive={} distanceSqr={}",
+                    move.getName(), pokemonEntity.isAlive() && hurtTarget.isAlive(),
+                    pokemonEntity.distanceToSqr(hurtTarget));
+            if (!pokemonEntity.isAlive() || !hurtTarget.isAlive()) {
+                return Unit.INSTANCE;
+            }
+            if (pokemonEntity.level() != hurtTarget.level()) {
+                return Unit.INSTANCE;
+            }
+            // 8 blocks: the delayed hit should not reach a target that teleported or flew away meanwhile.
+            if (pokemonEntity.distanceToSqr(hurtTarget) > maxDistanceSqr) {
+                traceOnce("out-of-range:" + move.getName(), "delayed hit dropped (target moved away): move={}", move.getName());
+                return Unit.INSTANCE;
+            }
+            pokemonAttack(pokemonEntity, hurtTarget);
+            return Unit.INSTANCE;
+        });
+    }
+
+    private static void traceOnce(String key, String message, Object... args) {
+        if (TRACE_LOGGED.add(key)) {
+            CobblemonFightOrFlight.LOGGER.info("[FOF] " + message, args);
+        }
+    }
+
+    /**
+     * The attack cooldown is still {@code base_move_duration} (1s by default), which is shorter than most
+     * animations, so the AI would swing again before the previous hit lands. The caller swallows those attempts
+     * while a hit is in flight.
+     */
+    public static boolean hasPendingDelayedHit(PokemonEntity pokemonEntity) {
+        return PENDING_DELAYED_HITS.contains(pokemonEntity.getId());
+    }
+
+    /**
+     * Same contract as {@link #scheduleDelayedMeleeHit}, but for effects that are not aimed at one entity
+     * (self-centred AoE): there is no target to re-validate, only the caster.
+     *
+     * @return true when the action was handed to the scheduler (or swallowed because a hit is already in flight),
+     * false when the caller should run it right away
+     */
+    public static boolean scheduleDelayedSelfAction(PokemonEntity pokemonEntity, Move move, Runnable action) {
+        return scheduleDelayedSelfAction(pokemonEntity, move, action, 0.0f);
+    }
+
+    /**
+     * @param measuredSeconds when the animation that was just sent ends; 0 falls back to the timeline estimate
+     */
+    public static boolean scheduleDelayedSelfAction(PokemonEntity pokemonEntity, Move move, Runnable action, float measuredSeconds) {
+        if (move == null || !shouldDelayHitUntilAnimationEnd(pokemonEntity, move)) {
+            return false;
+        }
+        if (!PENDING_DELAYED_HITS.add(pokemonEntity.getId())) {
+            traceOnce("skip-pending:" + move.getName(), "hit gate skipped (a hit is already in flight): move={}", move.getName());
+            return true;
+        }
+        float seconds = measuredSeconds > 0.05f
+                ? measuredSeconds
+                : MoveAnimationTiming.resolve(move.getName()).hitDelaySeconds();
+        if (pokemonEntity.getServer() == null) {
+            PENDING_DELAYED_HITS.remove(pokemonEntity.getId());
+            return false;
+        }
+        traceOnce("scheduled-self:" + move.getName(), "delayed self action scheduled: move={} seconds={}", move.getName(), seconds);
+        ServerTaskTracker.INSTANCE.after(seconds, () -> {
+            PENDING_DELAYED_HITS.remove(pokemonEntity.getId());
+            traceOnce("firing-self:" + move.getName(), "delayed self action firing: move={} alive={}",
+                    move.getName(), pokemonEntity.isAlive() && !pokemonEntity.isRemoved());
+            if (pokemonEntity.isAlive() && !pokemonEntity.isRemoved()) {
+                action.run();
+            }
+            return Unit.INSTANCE;
+        });
+        return true;
+    }
+
     public static void makeTypeEffectParticle(int particleAmount, Entity entity, String typeName) {
         if (typeName == null) {
             return;
@@ -718,7 +871,11 @@ public class PokemonAttackEffect {
             return;
         }
         Move move = PokemonUtils.getRangeAttackMove(pokemonEntity);
-        PokemonUtils.sendAnimationPacket(pokemonEntity, "special");
+        // Play the move's own animation alongside the shot (no delay before firing). Moves whose timeline only has
+        // species label animations fall back to the generic special action, as before.
+        if (move == null || !MoveAnimationPlayback.play(pokemonEntity, move, target).played()) {
+            PokemonUtils.sendAnimationPacket(pokemonEntity, "special");
+        }
         int currentTick = pokemonEntity.tickCount;
         if (canUseMove(pokemonEntity) && move != null) {
             String moveName = move.getName();
@@ -1252,6 +1409,10 @@ public class PokemonAttackEffect {
         float hurtDamage;
         float hurtKnockback = 1f;
         Move move = PokemonUtils.getMeleeMove(pokemonEntity);
+        if (move != null) {
+            traceOnce("enter:" + move.getName(), "pokemonAttack enter: move={} tick={} target={}",
+                    move.getName(), pokemonEntity.tickCount, hurtTarget.getId());
+        }
         if (canUseMove(pokemonEntity) && move != null) {
             if (PokemonUtils.isActiveChargeMove(move) && hurtTarget instanceof LivingEntity livingTarget
                     && (!pokemonEntity.isWithinMeleeAttackRange(livingTarget) || isMinChargeForced(pokemonEntity, livingTarget))) {

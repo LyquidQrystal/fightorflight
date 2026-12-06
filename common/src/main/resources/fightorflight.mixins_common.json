@@ -6,7 +6,10 @@
   "client": [
     "RendererInjector",
     "MinecraftClientInject",
-    "ParticleEngineMixin"
+    "ParticleEngineMixin",
+    "PosableStateProbeMixin",
+    "PosableStateCastMixin",
+    "PosableModelCastMixin"
   ],
   "mixins": [
     "PokemonEntityMixin",
