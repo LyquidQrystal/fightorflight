@@ -57,7 +57,7 @@ public final class MoveAnimationTiming {
     /**
      * @param timelineSeconds   when the timeline's own keyframe chain finishes (sum of its pauses)
      * @param animationSeconds  when the last animation keyframe would finish, 0 when nothing could be measured
-     * @param animationNames    the measured animation names, for the command output
+     * @param animationNames    the measured animation names
      */
     public record Result(String moveName, ResourceLocation timelineId, int keyframes, float timelineSeconds,
                          float animationSeconds, List<String> animationNames, boolean stateful) {
@@ -109,30 +109,6 @@ public final class MoveAnimationTiming {
         walk(timeline.getTimeline(), cursor, normalized, measuredAnimations);
         return new Result(moveName, id, timeline.getTimeline().size(), cursor.time, cursor.maxAnimationEnd,
                 measuredAnimations, cursor.hasStateful);
-    }
-
-    /**
-     * @return how many timelines the server-side registry holds; 0 means the data pack was not loaded, which is
-     * the first thing to check when nothing seems to happen
-     */
-    public static int registrySize() {
-        try {
-            return ActionEffects.INSTANCE.getActionEffects().size();
-        } catch (RuntimeException e) {
-            return -1;
-        }
-    }
-
-    public static String describe(String moveName) {
-        Result result = resolve(moveName);
-        if (result.timelineId() == null) {
-            return moveName + ": no cobblemon action_effect timeline";
-        }
-        return String.format(java.util.Locale.ROOT,
-                "%s: timeline=%s keyframes=%d timelineSeconds=%.2f animationSeconds=%.2f hitDelay=%.2f measured=%s %s",
-                moveName, result.timelineId(), result.keyframes(), result.timelineSeconds(),
-                result.animationSeconds(), result.hitDelaySeconds(),
-                result.measured(), result.animationNames());
     }
 
     private static ActionEffectTimeline lookupTimeline(ResourceLocation id) {

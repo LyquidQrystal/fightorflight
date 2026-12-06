@@ -7,7 +7,6 @@
     "RendererInjector",
     "MinecraftClientInject",
     "ParticleEngineMixin",
-    "PosableStateProbeMixin",
     "PosableStateCastMixin",
     "PosableModelCastMixin"
   ],

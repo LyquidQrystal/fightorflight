@@ -58,16 +58,6 @@ public class PokemonAttackEffect {
      */
     private static final Set<Integer> PENDING_DELAYED_HITS = ConcurrentHashMap.newKeySet();
 
-    /**
-     * Move names whose gate decision has already been logged, so the log line appears once per move.
-     */
-    private static final Set<String> GATE_LOGGED_MOVES = ConcurrentHashMap.newKeySet();
-
-    /**
-     * Trace keys already logged, so the temporary diagnostics stay one line per move.
-     */
-    private static final Set<String> TRACE_LOGGED = ConcurrentHashMap.newKeySet();
-
     public static SimpleParticleType getParticleFromType(String name) {
         String nameLower = name.toLowerCase();
         return switch (nameLower) {
@@ -579,12 +569,6 @@ public class PokemonAttackEffect {
             return false;
         }
         MoveAnimationTiming.Result timing = MoveAnimationTiming.resolve(move.getName());
-        if (GATE_LOGGED_MOVES.add(move.getName())) {
-            // No delay number here: the authoritative delay is measured by MoveAnimationPlayback and logged by
-            // scheduleDelayedMeleeHit. This line only answers "does this move wait at all".
-            CobblemonFightOrFlight.LOGGER.info("[FOF] hit gate: move={} timeline={} shouldDelay={} registry={}",
-                    move.getName(), timing.timelineId(), timing.shouldDelayHit(), MoveAnimationTiming.registrySize());
-        }
         return timing.shouldDelayHit();
     }
 
@@ -604,17 +588,12 @@ public class PokemonAttackEffect {
      */
     public static void scheduleDelayedMeleeHit(PokemonEntity pokemonEntity, Entity hurtTarget, Move move, float seconds) {
         if (!PENDING_DELAYED_HITS.add(pokemonEntity.getId())) {
-            traceOnce("skip-pending:" + move.getName(), "hit gate skipped (a hit is already in flight): move={}", move.getName());
             return;
         }
         if (pokemonEntity.getServer() == null) {
             PENDING_DELAYED_HITS.remove(pokemonEntity.getId());
-            traceOnce("no-server:" + move.getName(), "hit gate could not schedule: move={} has no server", move.getName());
             return;
         }
-        traceOnce("scheduled:" + move.getName(),
-                "delayed hit scheduled: move={} seconds={} (timeline estimate {}s, used only when the animation could not be measured)",
-                move.getName(), seconds, MoveAnimationTiming.resolve(move.getName()).hitDelaySeconds());
         // A charge move legitimately starts out of melee reach, up to charge_distance away, so the plain 8 block
         // guard would drop it.
         double maxDistance = 8.0D;
@@ -626,9 +605,6 @@ public class PokemonAttackEffect {
         // therefore fires the same tick. Cobblemon's own tracker is the tick-driven scheduler its timelines use.
         ServerTaskTracker.INSTANCE.after(seconds, () -> {
             PENDING_DELAYED_HITS.remove(pokemonEntity.getId());
-            traceOnce("firing:" + move.getName(), "delayed hit firing: move={} alive={} distanceSqr={}",
-                    move.getName(), pokemonEntity.isAlive() && hurtTarget.isAlive(),
-                    pokemonEntity.distanceToSqr(hurtTarget));
             if (!pokemonEntity.isAlive() || !hurtTarget.isAlive()) {
                 return Unit.INSTANCE;
             }
@@ -637,18 +613,11 @@ public class PokemonAttackEffect {
             }
             // 8 blocks: the delayed hit should not reach a target that teleported or flew away meanwhile.
             if (pokemonEntity.distanceToSqr(hurtTarget) > maxDistanceSqr) {
-                traceOnce("out-of-range:" + move.getName(), "delayed hit dropped (target moved away): move={}", move.getName());
                 return Unit.INSTANCE;
             }
             pokemonAttack(pokemonEntity, hurtTarget);
             return Unit.INSTANCE;
         });
-    }
-
-    private static void traceOnce(String key, String message, Object... args) {
-        if (TRACE_LOGGED.add(key)) {
-            CobblemonFightOrFlight.LOGGER.info("[FOF] " + message, args);
-        }
     }
 
     /**
@@ -679,7 +648,6 @@ public class PokemonAttackEffect {
             return false;
         }
         if (!PENDING_DELAYED_HITS.add(pokemonEntity.getId())) {
-            traceOnce("skip-pending:" + move.getName(), "hit gate skipped (a hit is already in flight): move={}", move.getName());
             return true;
         }
         float seconds = measuredSeconds > 0.05f
@@ -689,11 +657,8 @@ public class PokemonAttackEffect {
             PENDING_DELAYED_HITS.remove(pokemonEntity.getId());
             return false;
         }
-        traceOnce("scheduled-self:" + move.getName(), "delayed self action scheduled: move={} seconds={}", move.getName(), seconds);
         ServerTaskTracker.INSTANCE.after(seconds, () -> {
             PENDING_DELAYED_HITS.remove(pokemonEntity.getId());
-            traceOnce("firing-self:" + move.getName(), "delayed self action firing: move={} alive={}",
-                    move.getName(), pokemonEntity.isAlive() && !pokemonEntity.isRemoved());
             if (pokemonEntity.isAlive() && !pokemonEntity.isRemoved()) {
                 action.run();
             }
@@ -1409,10 +1374,6 @@ public class PokemonAttackEffect {
         float hurtDamage;
         float hurtKnockback = 1f;
         Move move = PokemonUtils.getMeleeMove(pokemonEntity);
-        if (move != null) {
-            traceOnce("enter:" + move.getName(), "pokemonAttack enter: move={} tick={} target={}",
-                    move.getName(), pokemonEntity.tickCount, hurtTarget.getId());
-        }
         if (canUseMove(pokemonEntity) && move != null) {
             if (PokemonUtils.isActiveChargeMove(move) && hurtTarget instanceof LivingEntity livingTarget
                     && (!pokemonEntity.isWithinMeleeAttackRange(livingTarget) || isMinChargeForced(pokemonEntity, livingTarget))) {

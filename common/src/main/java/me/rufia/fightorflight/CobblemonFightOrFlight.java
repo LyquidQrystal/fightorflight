@@ -4,7 +4,6 @@ import com.cobblemon.mod.common.entity.pokemon.PokemonEntity;
 import com.cobblemon.mod.common.pokemon.Pokemon;
 import dev.architectury.event.events.common.CommandRegistrationEvent;
 import dev.architectury.registry.ReloadListenerRegistry;
-import me.rufia.fightorflight.command.FOFAnimationTimingCommand;
 import me.rufia.fightorflight.command.FOFParticleCommand;
 import me.rufia.fightorflight.config.FightOrFlightCommonConfigModel;
 import me.rufia.fightorflight.config.FightOrFlightMoveConfigModel;
@@ -64,7 +63,6 @@ public class CobblemonFightOrFlight {
         CobblemonFightOrFlightNetwork.init();
         CommandRegistrationEvent.EVENT.register((dispatcher, registryAccess, environment) -> {
             FOFParticleCommand.register(dispatcher);
-            FOFAnimationTimingCommand.register(dispatcher);
         });
         ReloadListenerRegistry.register(PackType.SERVER_DATA, new MoveDataListener(), ResourceLocation.fromNamespaceAndPath(MODID, "movedata"));
         ReloadListenerRegistry.register(PackType.SERVER_DATA, new TypeEffectivenessListener(), ResourceLocation.fromNamespaceAndPath(MODID, "type_effectiveness"));

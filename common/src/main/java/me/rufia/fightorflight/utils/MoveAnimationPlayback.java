@@ -30,7 +30,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Plays a move's own Cobblemon animation on a world {@link PokemonEntity}, instead of the generic
@@ -57,7 +56,6 @@ public final class MoveAnimationPlayback {
     private static final java.util.regex.Pattern STATEFUL =
             java.util.regex.Pattern.compile("bedrock_stateful\\(\\s*'([^']+)'\\s*(?:,\\s*'([^']+)')?");
     private static final MoLangRuntime RUNTIME = new MoLangRuntime();
-    private static final Set<String> TRACE_LOGGED = ConcurrentHashMap.newKeySet();
 
     private MoveAnimationPlayback() {
     }
@@ -95,10 +93,7 @@ public final class MoveAnimationPlayback {
         }
         boolean[] played = {false};
         float[] actorEnd = {0.0f};
-        walk(pokemon, target, timeline.getTimeline(), 0.0f, move.getName(), played, actorEnd);
-        if (!played[0] && TRACE_LOGGED.add("none:" + move.getName())) {
-            CobblemonFightOrFlight.LOGGER.info("[FOF] timeline for {} has no usable actor animation keyframe", move.getName());
-        }
+        walk(pokemon, target, timeline.getTimeline(), 0.0f, played, actorEnd);
         return new Result(played[0], actorEnd[0]);
     }
 
@@ -109,18 +104,18 @@ public final class MoveAnimationPlayback {
      * @return the time cursor after this list
      */
     private static float walk(PokemonEntity actor, Entity target, List<ActionEffectKeyframe> frames, float cursor,
-                              String moveName, boolean[] played, float[] actorEnd) {
+                              boolean[] played, float[] actorEnd) {
         for (ActionEffectKeyframe frame : frames) {
             if (frame instanceof PauseActionEffectKeyframe pause) {
                 cursor += resolveSeconds(pause.getPause());
                 continue;
             }
             if (frame instanceof SequenceActionEffectKeyframe sequence) {
-                cursor = walk(actor, target, sequence.getKeyframes(), cursor, moveName, played, actorEnd);
+                cursor = walk(actor, target, sequence.getKeyframes(), cursor, played, actorEnd);
                 continue;
             }
             if (frame instanceof ParallelActionEffectKeyframe parallel) {
-                walk(actor, target, parallel.getKeyframes(), cursor, moveName, played, actorEnd);
+                walk(actor, target, parallel.getKeyframes(), cursor, played, actorEnd);
                 continue;
             }
             if (frame instanceof EntityMoLangActionEffectKeyframe molang) {
@@ -156,10 +151,6 @@ public final class MoveAnimationPlayback {
                         }
                     }
                 }
-                if (TRACE_LOGGED.add("molang:" + side + ":" + moveName + "@" + cursor)) {
-                    CobblemonFightOrFlight.LOGGER.info("[FOF] stateful animation: side={} move={} at={}s expr={}",
-                            side, moveName, cursor, expressions);
-                }
                 sendMolang(anchor, expressions, cursor);
                 continue;
             }
@@ -175,20 +166,12 @@ public final class MoveAnimationPlayback {
                 }
                 float delay = cursor + resolveSeconds(particles.getDelay());
                 if (anchor instanceof PosableEntity) {
-                    if (TRACE_LOGGED.add("particles:" + side + ":" + moveName + "@" + delay)) {
-                        CobblemonFightOrFlight.LOGGER.info("[FOF] particle keyframe: side={} move={} effect={} at={}s",
-                                side, moveName, effectId, delay);
-                    }
                     sendParticles(anchor, effectId, particles.getLocators(), delay);
                 } else if (anchor instanceof LivingEntity living) {
                     // Players and vanilla mobs have no posable model, so the locator-based packet is dropped by the
                     // client. Fall back to a point burst at the body centre, which needs no model at all.
-                    if (TRACE_LOGGED.add("particles-fallback:" + side + ":" + moveName + "@" + delay)) {
-                        CobblemonFightOrFlight.LOGGER.info("[FOF] particle keyframe (position fallback): side={} move={} effect={} at={}s",
-                                side, moveName, effectId, delay);
-                    }
                     runAt(delay, () -> BedrockParticleUtils.spawn(living.level(), effectId.toString(),
-                            BedrockParticleUtils.bodyCentre(living), 64.0D), "particles-pos", effectId);
+                            BedrockParticleUtils.bodyCentre(living), 64.0D));
                 }
                 continue;
             }
@@ -242,10 +225,7 @@ public final class MoveAnimationPlayback {
                 return;
             }
             new RunPosableMoLangPacket(entity.getId(), expressions).sendToPlayers(receivers);
-            if (TRACE_LOGGED.add("sent-molang:" + expressions)) {
-                CobblemonFightOrFlight.LOGGER.info("[FOF] stateful animation {} sent to {} players", expressions, receivers.size());
-            }
-        }, "molang", expressions);
+        });
     }
 
     private static void sendParticles(Entity entity, ResourceLocation effectId, List<String> locators, float delaySeconds) {
@@ -256,10 +236,7 @@ public final class MoveAnimationPlayback {
             }
             new SpawnSnowstormEntityParticlePacket(effectId, entity.getId(), locators, null, List.of())
                     .sendToPlayers(receivers);
-            if (TRACE_LOGGED.add("sent-particles:" + effectId)) {
-                CobblemonFightOrFlight.LOGGER.info("[FOF] particle keyframe {} sent to {} players", effectId, receivers.size());
-            }
-        }, "particles", effectId);
+        });
     }
 
     /**
@@ -274,13 +251,10 @@ public final class MoveAnimationPlayback {
         return receivers.isEmpty() ? null : receivers;
     }
 
-    private static void runAt(float delaySeconds, Runnable task, String kind, Object detail) {
+    private static void runAt(float delaySeconds, Runnable task) {
         if (delaySeconds <= MIN_DELAY_SECONDS) {
             task.run();
             return;
-        }
-        if (TRACE_LOGGED.add("defer:" + kind + detail)) {
-            CobblemonFightOrFlight.LOGGER.info("[FOF] {} animation deferred by {}s", kind, delaySeconds);
         }
         ServerTaskTracker.INSTANCE.after(delaySeconds, () -> {
             task.run();
