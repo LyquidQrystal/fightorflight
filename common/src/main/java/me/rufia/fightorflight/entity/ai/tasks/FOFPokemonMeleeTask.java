@@ -84,16 +84,18 @@ public class FOFPokemonMeleeTask {
         if (!PokemonUtils.pokemonTryForceEncounter(pokemonEntity, hurtTarget)) {
             Move move = PokemonUtils.getMove(pokemonEntity);
             if (PokemonAttackEffect.canUseMove(pokemonEntity) && move != null) {
-                if (Arrays.stream(CobblemonFightOrFlight.moveConfig().self_centered_aoe_moves).toList().contains(move.getName())
+                if (PokemonUtils.isSelfCenteredAoEMove(move.getName())
                         && !PokemonUtils.isActiveChargeMove(move)) {
                     // Same order as the regular melee path: the move's own animation when it has one (otherwise the
                     // generic contact action), then the damage, which waits for the animation if it can be timed.
+                    // Special moves take this branch too (discharge, lavaplume, ...): the burst is centred on the
+                    // caster, so it is cast from melee range and only the damage source differs from a contact hit.
                     MoveAnimationPlayback.Result burstAnimation = MoveAnimationPlayback.play(pokemonEntity, move, null);
                     if (!burstAnimation.played()) {
                         PokemonUtils.sendAnimationPacket(pokemonEntity, PokemonUtils.isPhysicalMove(move) ? "physical" : "special");
                     }
                     Runnable burst = () -> PokemonAttackEffect.dealAoEDamage(
-                            pokemonEntity, pokemonEntity, true, PokemonUtils.isMeleeAttackMove(move));
+                            pokemonEntity, pokemonEntity, true, PokemonUtils.isPhysicalMove(move));
                     float burstSeconds = burstAnimation.actorAnimationEnd();
                     if (!PokemonAttackEffect.scheduleDelayedSelfAction(pokemonEntity, move, burst, burstSeconds)) {
                         burst.run();

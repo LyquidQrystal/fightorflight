@@ -177,6 +177,18 @@ public class PokemonUtils {
         return Arrays.stream(CobblemonFightOrFlight.moveConfig().special_contact_moves).toList().contains(moveName);
     }
 
+    public static boolean isSelfCenteredAoEMove(String moveName) {
+        return Arrays.stream(CobblemonFightOrFlight.moveConfig().self_centered_aoe_moves).toList().contains(moveName);
+    }
+
+    /**
+     * A self-centred AoE attack: the burst is centred on the caster, so the caster has to be close enough for it to
+     * reach the target. Status moves are excluded, they deal no damage and would only swing at the air.
+     */
+    public static boolean isSelfCenteredAoEAttackMove(Move move) {
+        return move != null && !isStatusMove(move) && isSelfCenteredAoEMove(move.getName());
+    }
+
     public static boolean isPhysicalRangeAttackMove(String moveName) {
         return Arrays.stream(CobblemonFightOrFlight.moveConfig().single_bullet_moves).toList().contains(moveName)
                 || Arrays.stream(CobblemonFightOrFlight.moveConfig().multiple_bullet_moves).toList().contains(moveName)
@@ -263,7 +275,11 @@ public class PokemonUtils {
         boolean b2 = isSpecial && isSpecialMeleeAttackMove(moveName);
         //Charge moves are always contact moves, even when their damage category is special.
         boolean b3 = isActiveChargeMove(move);
-        return b1 || b2 || b3;
+        //Self-centred AoE moves burst around the caster, so a special one takes the melee path too: cast from ranged
+        //distance its centre would be too far away to reach the target. Only special moves are added here; a physical
+        //one already routes through b1 or through a ranged list it may also be listed in (petalblizzard).
+        boolean b4 = isSpecial && isSelfCenteredAoEAttackMove(move);
+        return b1 || b2 || b3 || b4;
     }
 
     public static boolean isRangeAttackMove(Move move) {
@@ -277,7 +293,9 @@ public class PokemonUtils {
         boolean isSpecial = isSpecialMove(move);
         boolean isPhysical = isPhysicalMove(move);
         boolean b1 = isPhysical && isPhysicalRangeAttackMove(moveName);
-        boolean b2 = isSpecial && !isSpecialMeleeAttackMove(moveName);
+        //A self-centred AoE move is never a ranged attack, even when its damage category is special: it is cast from
+        //the melee path so the burst around the caster can actually reach the target.
+        boolean b2 = isSpecial && !isSpecialMeleeAttackMove(moveName) && !isSelfCenteredAoEAttackMove(move);
         return b1 || b2;
     }
 

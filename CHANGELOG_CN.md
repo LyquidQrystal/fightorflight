@@ -21,6 +21,12 @@
     * `move_animation_for_wild_alpha_pokemon`（默认开启，生效）
     * `move_animation_for_player_alpha_pokemon`（默认关闭，不生效）
 
+### Bug修复：
+
+* `self_centered_aoe_moves` 里的特殊招式（喷烟、放电、污泥波，以及你自己加进去的招式）现在和同列表的物理招式一样攻击：
+  宝可梦会贴近目标，播放招式自己的动画，并以自身为中心爆发，同样可以配置成等动画播完再结算伤害。之前它们会被判到远程分支，
+  朝目标射一支箭。
+
 # V0.11.4:
 
 ### 新特性：

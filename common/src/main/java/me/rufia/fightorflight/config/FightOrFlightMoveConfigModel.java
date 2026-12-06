@@ -165,13 +165,11 @@ public class FightOrFlightMoveConfigModel implements ConfigData {
     @Comment("Moves that hurts the entity(including the allies) around the pokemon")
     public String[] self_centered_aoe_moves = {
             "earthquake",
-            "surf",
             "lavaplume",
             "discharge",
             "sludgewave",
             "magnitude",
             "bulldoze",
-            "petalblizzard",
             "corrosivegas"
     };
     @Comment("Moves that drains HP(50% of the damage dealt)")

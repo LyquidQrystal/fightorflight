@@ -32,6 +32,13 @@
     * `move_animation_for_wild_alpha_pokemon` (default on)
     * `move_animation_for_player_alpha_pokemon` (default off)
 
+### Bug Fixes:
+
+* Special self-centred AoE moves (Lava Plume, Discharge, Sludge Wave, or anything else you add to
+  `self_centered_aoe_moves`) now attack like the physical moves in the same list: the Pokemon closes in, casts the
+  move's own animation and the burst is centred on itself, with the same optional delay until the animation ends.
+  They used to be routed to the ranged path and fired as a single arrow at the target.
+
 # V0.11.4:
 
 ### New Features:
