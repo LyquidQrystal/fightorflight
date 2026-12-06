@@ -6,6 +6,32 @@
 * Add a config option for the interval between Alpha switching moves.
 * Json file driven species behaviour
 
+# V0.12.0:
+
+### New Features:
+
+* Attack animations now come from Cobblemon's own move timelines instead of the generic action, and the hit can land
+  when that animation ends.
+    * `play_move_action_effect_animation` (default off): play the move's own `action_effect` timeline on the caster,
+      including its target-side reaction keyframes, instead of the generic physical/special/status action. Moves
+      without a real animation in Cobblemon's data keep the generic one unchanged.
+    * `delay_melee_hit_until_animation_end` (default off): hold the melee hit and the self-centred AoE burst until
+      the animation's last keyframe. The length is measured from the animation data (the last keyframe, not
+      `animation_length`, which keeps the final pose) and the target's reaction is not counted.
+    * `freeze_movement_while_casting` (default off): the caster stands still while the animation plays.
+    * Covers melee, contact and ranged casts; a ranged attack still fires while the animation is playing, and a
+      multi-hit move plays its animation once.
+    * The timeline's own particle keyframes play on both sides, and 133 of Cobblemon 1.8.4's 138 move timelines have
+      them, so move-specific effects like Flamethrower's spray and Thunderbolt's bolts now show up in world battles
+      too. Only the bone animation needs a stateful animation in the data: 23 timelines have one, the rest keep the
+      generic physical/special action and gain just the particles. Moves with no timeline at all are untouched.
+* New switches decide which Pokemon the animation feature applies to. The wild/player pair and the alpha pair are
+  independent, so a wild setting says nothing about wild alphas:
+    * `move_animation_for_wild_pokemon` (default off)
+    * `move_animation_for_player_pokemon` (default on)
+    * `move_animation_for_wild_alpha_pokemon` (default on)
+    * `move_animation_for_player_alpha_pokemon` (default off)
+
 # V0.11.4:
 
 ### New Features:
@@ -23,10 +49,12 @@
     * `ignoredByMoldBreaker` decides whether Mold Breaker (ability or move) bypasses the trigger; it defaults to true.
     * Shipped defaults: 17 abilities (Lightning Rod, Water Absorb, Volt Absorb, Earth Eater, Sap Sipper, Storm Drain,
       Flash Fire, Well-Baked Body, Motor Drive, Dry Skin, Steam Engine, Thermal Exchange, Water Compaction, Justified,
-      Rattled, Levitate, Eelevate) and one entity example (`minecraft:magma_cube` will grand Resistance I for 30 seconds. It's weaker than Water Compaction ability because it's just a demo). Most turn the matching type into
+      Rattled, Levitate, Eelevate) and one entity example (`minecraft:magma_cube` will grand Resistance I for 30
+      seconds. It's weaker than Water Compaction ability because it's just a demo). Most turn the matching type into
       `no_effect_multiplier` and then heal a quarter of the max health (with `heal()`, not Instant Health or
       Regeneration) or grant a 30 second stat boost; Dry Skin also takes 1.25x Fire damage. See the files for the
-      exact values.(Idk if anyone care, but Flash Fire ability only increase the Fire-type move damage in the core series, but I'm lazy so it works like Sap Sipper now)
+      exact values.(Idk if anyone care, but Flash Fire ability only increase the Fire-type move damage in the core
+      series, but I'm lazy so it works like Sap Sipper now)
     * New config option `activate_defensive_trigger` (default true). `/reload` applies data changes.
 * Config screen. Use command /fofconfig to open the screen. Can be accessed in the mod menu from the NeoForge side.
   Fabric side doesn't support the ModMenu currently.

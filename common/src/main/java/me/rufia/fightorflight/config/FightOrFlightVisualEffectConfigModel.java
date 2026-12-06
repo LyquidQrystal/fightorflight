@@ -41,6 +41,14 @@ public class FightOrFlightVisualEffectConfigModel implements ConfigData {
     public boolean delay_melee_hit_until_animation_end = false;
     @Comment("Experimental: play the move's own Cobblemon action_effect animation on the Pokemon instead of the generic physical/special/status animation. Falls back to the generic one for moves Cobblemon has no timeline for.")
     public boolean play_move_action_effect_animation = false;
+    @Comment("If true, the move animation / delayed hit feature applies to wild Pokemon (no player owner, not an alpha). Independent of the alpha entries below.")
+    public boolean move_animation_for_wild_pokemon = false;
+    @Comment("If true, the feature applies to player-owned Pokemon (party or PC, not an alpha). Independent of the alpha entries below.")
+    public boolean move_animation_for_player_pokemon = true;
+    @Comment("If true, the feature applies to wild alpha Pokemon. This is checked before the wild entry, so the two never inherit from each other.")
+    public boolean move_animation_for_wild_alpha_pokemon = true;
+    @Comment("If true, the feature applies to player-owned alpha Pokemon. This is checked before the player-owned entry, so the two never inherit from each other.")
+    public boolean move_animation_for_player_alpha_pokemon = false;
     @Comment("Experimental: stand still while a move animation plays. Movement alone does not stop the client from recomputing the pose, so this is cosmetic only; the real guard is client side.")
     public boolean freeze_movement_while_casting = false;
     @Comment("If you want to enable the move indicator?")

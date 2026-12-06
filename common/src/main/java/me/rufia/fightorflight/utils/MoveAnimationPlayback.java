@@ -84,6 +84,11 @@ public final class MoveAnimationPlayback {
         if (!CobblemonFightOrFlight.visualEffectConfig().play_move_action_effect_animation) {
             return new Result(false, 0.0f);
         }
+        // The config decides which Pokemon the feature runs on; when it is off the caller falls back to the
+        // generic animation packet, exactly as before the feature existed.
+        if (!MoveAnimationScope.appliesTo(pokemon)) {
+            return new Result(false, 0.0f);
+        }
         if (move == null || pokemon.level().isClientSide) {
             return new Result(false, 0.0f);
         }

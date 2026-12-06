@@ -1,3 +1,26 @@
+# V0.12.0:
+
+### 新特性：
+
+* 招式动画改用 Cobblemon 数据包里招式自带的 timeline，不再一律是通用动作；命中也可以等到动画播完才结算。
+    * `play_move_action_effect_animation`（默认关闭）：在施法者身上播放招式自己的 `action_effect` timeline
+      （包括目标一侧的受击反应关键帧），代替通用的 physical/special/status 动作。Cobblemon 数据里没有真正动画
+      的招式保持原样。
+    * `delay_melee_hit_until_animation_end`（默认关闭）：把近战命中和以自身为中心的范围伤害推迟到动画最后一帧。
+      时长从动画数据里量出来（用最后一个关键帧，不用 `animation_length`，后者含结尾保持姿势的时间），
+      目标侧的受击反应不计入。
+    * `freeze_movement_while_casting`（默认关闭）：播动画期间施法者原地不动。
+    * 近战、接触型招式和远程都覆盖；远程仍然是边播边发射；多段招式整段只播一次。
+    * timeline 自带的粒子关键帧两侧都会放，Cobblemon 1.8.4 的 138 个招式 timeline 里有 133 个带粒子，所以
+      喷射火焰的火焰、十万伏特的电弧这类招式专属特效现在也会在世界战斗里出现。骨骼动画才是必须有 stateful
+      动画的：只有 23 个 timeline 有，其余仍用通用的 physical/special 动作，只是多了粒子。完全没有 timeline 的
+      招式不受影响。
+* 新增一组开关决定动画特性对哪类宝可梦生效；野生/玩家和是不是头目这两条轴互不影响：
+    * `move_animation_for_wild_pokemon`（默认关闭，不生效）
+    * `move_animation_for_player_pokemon`（默认开启，生效）
+    * `move_animation_for_wild_alpha_pokemon`（默认开启，生效）
+    * `move_animation_for_player_alpha_pokemon`（默认关闭，不生效）
+
 # V0.11.4:
 
 ### 新特性：

@@ -565,11 +565,15 @@ public class PokemonAttackEffect {
         if (!CobblemonFightOrFlight.visualEffectConfig().delay_melee_hit_until_animation_end) {
             return false;
         }
+        // Same switch as the animation itself: a Pokemon the feature is off for must not wait for an animation
+        // that was never played, or the hit would land late with nothing to show for it.
+        if (!MoveAnimationScope.appliesTo(pokemonEntity)) {
+            return false;
+        }
         if (move == null || pokemonEntity.level().isClientSide) {
             return false;
         }
-        MoveAnimationTiming.Result timing = MoveAnimationTiming.resolve(move.getName());
-        return timing.shouldDelayHit();
+        return MoveAnimationTiming.resolve(move.getName()).shouldDelayHit();
     }
 
     /**
