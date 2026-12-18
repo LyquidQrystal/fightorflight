@@ -20,6 +20,15 @@
     * `move_animation_for_player_pokemon`（默认开启，生效）
     * `move_animation_for_wild_alpha_pokemon`（默认开启，生效）
     * `move_animation_for_player_alpha_pokemon`（默认关闭，不生效）
+* 玩家宝可梦在对战外击败非宝可梦生物时可以获得经验。
+    * 列表 `mob_kill_exp_list` 启用且包含被击败的生物时，基础经验取列表值（如 `"minecraft:zombie=100"`）；
+      列表关闭或生物不在列表中时，基础经验 = 最大生命值 × `mob_kill_exp_health_multiplier`（默认 5，僵尸为 100）。
+    * 列表项写 0 表示击杀该生物不给经验，且不回退到血量公式。
+    * 发放时套用现有对战外经验的加成：Cobblemon 全局经验倍率、幸运蛋、非原训练师、可升级进化和高亲密度；
+      FOF 的 `experience_multiplier` 以及最低/最高经验限制仍然只对击杀宝可梦生效。
+    * `mob_kill_exp_enabled` 是总开关。`pokemon_share_yield` 开启时，所有伤害过该生物的玩家宝可梦平分经验；
+      关闭时只给最后一击的宝可梦。野生宝可梦、玩家和盔甲架不计入。
+    * 配置界面的列表编辑器可编辑该列表：点击实体类型填入 id，在 `=` 后输入经验值并按回车即可。
 
 ### Bug修复：
 

@@ -28,6 +28,7 @@ public class TagListEditorScreen extends Screen {
     private final List<String> items;
     private final Consumer<List<String>> onDone;
     private final List<String> suggestions;
+    private final boolean entryTakesValue;
 
     private EditBox input;
     private EditBox search;
@@ -47,6 +48,7 @@ public class TagListEditorScreen extends Screen {
         this.items = new ArrayList<>(initial);
         this.onDone = onDone;
         this.suggestions = source.suggestions();
+        this.entryTakesValue = source.entryTakesValue();
     }
 
     @Override
@@ -71,8 +73,10 @@ public class TagListEditorScreen extends Screen {
         input.setMaxLength(256);
         input.setResponder(value -> {
             // Suggestions follow what the player types, so the right list narrows down as well.
-            if (!value.isBlank() && search != null && !search.getValue().equals(value)) {
-                search.setValue(value);
+            // For "entity_id=experience" entries only the id half filters the suggestions.
+            String needle = entryTakesValue ? entryId(value) : value;
+            if (!needle.isBlank() && search != null && !search.getValue().equals(needle)) {
+                search.setValue(needle);
             }
         });
         addRenderableWidget(input);
@@ -104,8 +108,13 @@ public class TagListEditorScreen extends Screen {
         if (raw.isBlank()) {
             return;
         }
-        for (String token : raw.split("[,\\s]+")) {
-            addValue(token.trim());
+        if (entryTakesValue) {
+            // Keep the whole "entity_id=experience" pair together even if the player typed spaces around '='.
+            addValue(raw.trim().replaceAll("\\s*=\\s*", "="));
+        } else {
+            for (String token : raw.split("[,\\s]+")) {
+                addValue(token.trim());
+            }
         }
         input.setValue("");
     }
@@ -114,12 +123,35 @@ public class TagListEditorScreen extends Screen {
         if (value.isEmpty()) {
             return;
         }
+        if (entryTakesValue) {
+            // One entry per entity id: re-adding the same id replaces its experience instead of duplicating it.
+            String id = entryId(value);
+            for (int i = 0; i < items.size(); i++) {
+                if (entryId(items.get(i)).equalsIgnoreCase(id)) {
+                    items.set(i, value);
+                    return;
+                }
+            }
+            items.add(value);
+            return;
+        }
         for (String existing : items) {
             if (existing.equalsIgnoreCase(value)) {
                 return;
             }
         }
         items.add(value);
+    }
+
+    private static String entryId(String entry) {
+        int separator = entry.indexOf('=');
+        return separator < 0 ? entry : entry.substring(0, separator);
+    }
+
+    private boolean isListed(String value) {
+        return items.stream().anyMatch(item -> entryTakesValue
+                ? entryId(item).equalsIgnoreCase(value)
+                : item.equalsIgnoreCase(value));
     }
 
     private void dedupe() {
@@ -159,8 +191,9 @@ public class TagListEditorScreen extends Screen {
         super.render(graphics, mouseX, mouseY, partialTick);
 
         graphics.drawCenteredString(font, title, width / 2, 12, 0xFFFFFF);
-        graphics.drawCenteredString(font,
-                ConfigText.button("list.hint", "Click a suggestion to add it, click a value to remove it"),
+        graphics.drawCenteredString(font, entryTakesValue
+                        ? ConfigText.button("list.hint_value", "Click an entity to fill the id, type the experience after '=' and press Enter")
+                        : ConfigText.button("list.hint", "Click a suggestion to add it, click a value to remove it"),
                 width / 2, 30, 0x9E9E9E);
 
         graphics.fill(leftX - 4, PANEL_TOP - 4, leftX + panelWidth + 4, panelBottom + 4, 0x66000000);
@@ -221,7 +254,7 @@ public class TagListEditorScreen extends Screen {
             String suggestion = filtered.get(index);
             int y = PANEL_TOP + i * ROW_HEIGHT;
             boolean hovered = isInside(mouseX, mouseY, rightX, y, panelWidth, ROW_HEIGHT);
-            boolean already = items.stream().anyMatch(item -> item.equalsIgnoreCase(suggestion));
+            boolean already = isListed(suggestion);
             if (hovered) {
                 graphics.fill(rightX, y, rightX + panelWidth, y + ROW_HEIGHT, 0x44FFFFFF);
             }
@@ -259,7 +292,16 @@ public class TagListEditorScreen extends Screen {
                 List<String> filtered = filteredSuggestions();
                 int index = rightScroll + (int) ((mouseY - PANEL_TOP) / ROW_HEIGHT);
                 if (index >= 0 && index < filtered.size()) {
-                    addValue(filtered.get(index));
+                    String suggestion = filtered.get(index);
+                    if (entryTakesValue) {
+                        input.setValue(suggestion + "=");
+                        input.setFocused(true);
+                        if (search != null) {
+                            search.setValue(suggestion);
+                        }
+                    } else {
+                        addValue(suggestion);
+                    }
                     return true;
                 }
             }

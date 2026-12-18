@@ -31,6 +31,19 @@
     * `move_animation_for_player_pokemon` (default on)
     * `move_animation_for_wild_alpha_pokemon` (default on)
     * `move_animation_for_player_alpha_pokemon` (default off)
+* Player-owned Pokemon now gain experience for defeating non-Pokemon mobs outside a battle.
+    * The base experience comes from `mob_kill_exp_list` (entries like `"minecraft:zombie=100"`) when the list
+      is enabled and contains the defeated mob. Mobs not in the list, and every mob when the list is disabled,
+      use `max health * mob_kill_exp_health_multiplier` (default 5, so a zombie gives 100).
+    * An entry set to 0 gives no experience for that mob and does not fall back to the health formula.
+    * The yield bonuses of the existing out-of-battle experience apply here too: Cobblemon's global experience
+      multiplier, lucky egg, non-OT bonus, level-up evolution and high friendship. FOF's `experience_multiplier`
+      and the minimum/maximum experience limits stay specific to defeating Pokemon.
+    * `mob_kill_exp_enabled` turns the feature on or off. With `pokemon_share_yield` enabled, every player-owned
+      Pokemon that damaged the mob splits the experience; otherwise only the one that landed the killing blow
+      gets it. Wild Pokemon, players and armor stands are not counted.
+    * The list can be edited in the config screen: click an entity type to fill the id, then type the experience
+      after `=` and press Enter.
 
 ### Bug Fixes:
 

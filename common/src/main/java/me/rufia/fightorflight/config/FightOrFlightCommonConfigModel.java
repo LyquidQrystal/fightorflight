@@ -208,6 +208,18 @@ public class FightOrFlightCommonConfigModel implements ConfigData {
     @Comment("If you want all the player's Pokemon that dealt the damage to gain EXP. and EV points")
     public boolean pokemon_share_yield = true;
     @ConfigEntry.Category("Pokemon yield")
+    @Comment("Do player-owned Pokemon gain experience by defeating non-Pokemon mobs outside a battle?")
+    public boolean mob_kill_exp_enabled = true;
+    @ConfigEntry.Category("Pokemon yield")
+    @Comment("Use mob_kill_exp_list for mob kill experience. If disabled, or if the defeated mob is not in the list, the experience is its max health multiplied by mob_kill_exp_health_multiplier.")
+    public boolean mob_kill_exp_list_enabled = true;
+    @ConfigEntry.Category("Pokemon yield")
+    @Comment("Experience for defeating a mob, one entry per line as \"entity_id=experience\" (for example \"minecraft:zombie=100\"). An entry with 0 gives no experience and does not fall back to the health formula. Mobs not listed fall back to the health formula.")
+    public String[] mob_kill_exp_list = {};
+    @ConfigEntry.Category("Pokemon yield")
+    @Comment("Experience for defeating a mob not covered by the list is its max health multiplied by this value.")
+    public float mob_kill_exp_health_multiplier = 5.0f;
+    @ConfigEntry.Category("Pokemon yield")
     @Comment("If the Pokemon can evolve by using the move out of a Pokemon Battle? For example Primeape can use Rage Fist 20x to evolve without a traditional Pokemon Battle.")
     public boolean can_progress_use_move_evolution = true;
     @ConfigEntry.Category("Pokemon Damage and Effects")

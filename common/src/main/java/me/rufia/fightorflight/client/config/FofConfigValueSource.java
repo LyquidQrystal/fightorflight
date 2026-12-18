@@ -31,12 +31,14 @@ public enum FofConfigValueSource {
     ABILITY("ability"),
     BIOME("biome"),
     ENTITY_TYPE("entity_type"),
+    ENTITY_EXP("entity_experience"),
     ASPECT("aspect"),
     SIZE("size"),
     FREE("free");
 
     private static final Set<String> SPECIES_FIELDS = Set.of("always_aggro", "never_aggro", "provoke_only_aggro", "always_flee");
     private static final Set<String> ABILITY_FIELDS = Set.of("aggro_reducing_abilities", "mold_breaker_like_ablilities");
+    private static final Set<String> ENTITY_EXP_FIELDS = Set.of("mob_kill_exp_list");
 
     private final String id;
 
@@ -62,6 +64,9 @@ public enum FofConfigValueSource {
         }
         if (ABILITY_FIELDS.contains(fieldName)) {
             return ABILITY;
+        }
+        if (ENTITY_EXP_FIELDS.contains(fieldName)) {
+            return ENTITY_EXP;
         }
         String name = fieldName.toLowerCase(Locale.ROOT);
         if (name.contains("sizer") || name.contains("size_")) {
@@ -117,7 +122,7 @@ public enum FofConfigValueSource {
                         }
                     }
                 }
-                case ENTITY_TYPE -> {
+                case ENTITY_TYPE, ENTITY_EXP -> {
                     for (ResourceLocation id : BuiltInRegistries.ENTITY_TYPE.keySet()) {
                         values.add(id.toString());
                     }
@@ -153,6 +158,7 @@ public enum FofConfigValueSource {
                     ResourceLocation id = ResourceLocation.tryParse(value);
                     yield id != null && BuiltInRegistries.ENTITY_TYPE.containsKey(id);
                 }
+                case ENTITY_EXP -> isEntityExpEntry(value);
                 case SIZE -> {
                     boolean known = false;
                     for (PokemonSizeCategory category : PokemonSizeCategory.values()) {
@@ -168,6 +174,34 @@ public enum FofConfigValueSource {
         } catch (RuntimeException e) {
             return true;
         }
+    }
+
+    /**
+     * Entries are {@code "entity_id=experience"}: the id half must be a known entity type and the value
+     * half a non-negative integer.
+     */
+    private static boolean isEntityExpEntry(String value) {
+        int separator = value.indexOf('=');
+        if (separator <= 0 || separator == value.length() - 1) {
+            return false;
+        }
+        ResourceLocation id = ResourceLocation.tryParse(value.substring(0, separator).trim().toLowerCase(Locale.ROOT));
+        if (id == null || !BuiltInRegistries.ENTITY_TYPE.containsKey(id)) {
+            return false;
+        }
+        try {
+            return Integer.parseInt(value.substring(separator + 1).trim()) >= 0;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    /**
+     * True when each list entry is a {@code value=suffix} pair; the editor then fills the value half from
+     * the clicked suggestion and leaves the suffix for the player to type.
+     */
+    public boolean entryTakesValue() {
+        return this == ENTITY_EXP;
     }
 
     private static boolean biomeExists(String value) {
