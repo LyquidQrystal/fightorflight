@@ -24,7 +24,10 @@
     "ActivityConfigurationContextMixin",
     "BehaviourConfigurationContextMixin",
     "TaskConfigMixin",
-    "PokemonBrainMixin"
+    "PokemonBrainMixin",
+    "EnchantmentHelperMixin",
+    "DropTableMixin",
+    "LivingEntityAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

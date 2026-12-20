@@ -157,6 +157,8 @@ public abstract class PokemonEntityMixin extends TamableAnimal implements Pokemo
     @Unique
     private Pokemon LAST_HURT_BY_POKEMON_FOF = null;
     @Unique
+    private boolean fof$dropChanceBoost = false;
+    @Unique
     private final MoveEventHandler moveEventHandler = new MoveEventHandler();
 
     @Unique
@@ -997,6 +999,7 @@ public abstract class PokemonEntityMixin extends TamableAnimal implements Pokemo
 
     @Inject(method = "dropAllDeathLoot", at = @At("TAIL"))
     private void dropAllDeathLootInject(ServerLevel world, DamageSource source, CallbackInfo ci) {
+        fof$dropChanceBoost = FOFAbilityKillBonus.dropBonusEnabled() && FOFAbilityKillBonus.hasQualifyingDamager(HURT_BY_POKEMON_FOF);
         if (HURT_BY_POKEMON_FOF.isEmpty()) {
             return;
         }
@@ -1006,6 +1009,11 @@ public abstract class PokemonEntityMixin extends TamableAnimal implements Pokemo
         } else {
             lastTakeYield(self);
         }
+    }
+
+    @Override
+    public boolean hasDropChanceBoost() {
+        return fof$dropChanceBoost;
     }
 
     @Override

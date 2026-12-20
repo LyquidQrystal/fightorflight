@@ -5,6 +5,8 @@ import com.cobblemon.mod.common.entity.pokemon.PokemonEntity;
 import com.cobblemon.mod.common.entity.pokemon.PokemonServerDelegate;
 import com.cobblemon.mod.common.pokemon.Pokemon;
 import me.rufia.fightorflight.CobblemonFightOrFlight;
+import me.rufia.fightorflight.PokemonInterface;
+import me.rufia.fightorflight.utils.FOFAbilityKillBonus;
 import me.rufia.fightorflight.utils.PokemonUtils;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -32,5 +34,18 @@ public abstract class PokemonServerDelegateMixin implements PokemonSideDelegate 
             }
             cir.setReturnValue(PokemonUtils.getMaxHealth(entity));
         }
+    }
+
+    @Inject(method = "doDeathDrops", at = @At("HEAD"), remap = false)
+    private void fof$beginAbilityDropBoost(CallbackInfo ci) {
+        FOFAbilityKillBonus.clearDropBoostActive();
+        if (entity instanceof PokemonInterface pokemon && pokemon.hasDropChanceBoost()) {
+            FOFAbilityKillBonus.setDropBoostActive(true);
+        }
+    }
+
+    @Inject(method = "doDeathDrops", at = @At("RETURN"), remap = false)
+    private void fof$endAbilityDropBoost(CallbackInfo ci) {
+        FOFAbilityKillBonus.clearDropBoostActive();
     }
 }

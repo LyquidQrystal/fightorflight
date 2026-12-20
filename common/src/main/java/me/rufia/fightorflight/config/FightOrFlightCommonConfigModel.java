@@ -220,6 +220,18 @@ public class FightOrFlightCommonConfigModel implements ConfigData {
     @Comment("Experience for defeating a mob not covered by the list is its max health multiplied by this value.")
     public float mob_kill_exp_health_multiplier = 5.0f;
     @ConfigEntry.Category("Pokemon yield")
+    @Comment("Do Compound Eyes or Super Luck raise the drop chance when a player-owned Pokemon defeats a wild Pokemon? The chances 50%/5%/1% become 60%/20%/5% (as in Generation V); any other percentage uses ability_kill_drop_fallback_multiplier.")
+    public boolean ability_kill_drop_bonus_enabled = true;
+    @ConfigEntry.Category("Pokemon yield")
+    @Comment("Drop chance multiplier for percentages that are not 50, 5 or 1 when a Compound Eyes or Super Luck Pokemon defeats a wild Pokemon.")
+    public float ability_kill_drop_fallback_multiplier = 1.5f;
+    @ConfigEntry.Category("Pokemon yield")
+    @Comment("Looting level applied to the drops when a player-owned Compound Eyes or Super Luck Pokemon defeats a non-Pokemon mob.")
+    public int ability_kill_looting_level = 1;
+    @ConfigEntry.Category("Pokemon yield")
+    @Comment("Do mobs defeated by any player-owned Pokemon count as player kills for loot (killed_by_player drops, owner luck and vanilla experience orbs), like mobs defeated by a tamed wolf?")
+    public boolean pokemon_kill_player_credit_enabled = true;
+    @ConfigEntry.Category("Pokemon yield")
     @Comment("If the Pokemon can evolve by using the move out of a Pokemon Battle? For example Primeape can use Rage Fist 20x to evolve without a traditional Pokemon Battle.")
     public boolean can_progress_use_move_evolution = true;
     @ConfigEntry.Category("Pokemon Damage and Effects")

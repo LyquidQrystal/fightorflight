@@ -44,6 +44,17 @@
       gets it. Wild Pokemon, players and armor stands are not counted.
     * The list can be edited in the config screen: click an entity type to fill the id, then type the experience
       after `=` and press Enter.
+* Compound Eyes and Super Luck now affect drops outside battle for player-owned Pokemon.
+    * Defeating a wild Pokemon raises the drop chance when any player-owned Pokemon that damaged it is not
+      fainted and has Compound Eyes or Super Luck: the chances 50%/5%/1% become 60%/20%/5% (as in
+      Generation V), and any other chance is multiplied by `ability_kill_drop_fallback_multiplier`
+      (default 1.5), capped at 100%. `ability_kill_drop_bonus_enabled` turns this on or off.
+    * Defeating a non-Pokemon mob counts the attacking Pokemon as having Looting when any player-owned
+      Pokemon that damaged it is not fainted and has either ability. The level comes from
+      `ability_kill_looting_level` (default 1), so the vanilla Looting rules on the mob's loot table apply.
+    * Any mob defeated by a player-owned Pokemon now counts as a player kill for loot, like a mob defeated
+      by a tamed wolf: `killed_by_player` drops unlock, the owner's luck applies and vanilla experience orbs
+      drop. `pokemon_kill_player_credit_enabled` turns this on or off.
 
 ### Bug Fixes:
 

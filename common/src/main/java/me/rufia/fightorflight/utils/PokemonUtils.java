@@ -21,6 +21,7 @@ import me.rufia.fightorflight.CobblemonFightOrFlight;
 import me.rufia.fightorflight.PokemonInterface;
 import me.rufia.fightorflight.data.movedata.MoveData;
 import me.rufia.fightorflight.item.component.PokeStaffComponent;
+import me.rufia.fightorflight.mixin.LivingEntityAccessor;
 import me.rufia.fightorflight.net.packet.FOFStartBattleRequestPacket;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -372,11 +373,20 @@ public class PokemonUtils {
         }
     }
 
+    /**
+     * Gives the Pokemon's owner the kill credit on the target the same way vanilla LivingEntity#hurt does
+     * for a tamed wolf: lastHurtByPlayer is the owner and the window is 100 ticks (setLastHurtByPlayer alone
+     * would leave lastHurtByPlayerTime at the target's tickCount). Controlled by pokemon_kill_player_credit_enabled.
+     */
     public static void setHurtByPlayer(PokemonEntity pokemonEntity, Entity target) {
+        if (!FOFAbilityKillBonus.playerCreditEnabled()) {
+            return;
+        }
         Entity owner = pokemonEntity.getOwner();
         if (owner instanceof Player player) {
             if (target instanceof LivingEntity livingEntity) {
                 livingEntity.setLastHurtByPlayer(player);
+                ((LivingEntityAccessor) livingEntity).fof$setLastHurtByPlayerTime(100);
             }
         }
     }

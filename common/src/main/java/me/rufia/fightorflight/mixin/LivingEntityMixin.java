@@ -3,7 +3,9 @@ package me.rufia.fightorflight.mixin;
 import com.cobblemon.mod.common.entity.pokemon.PokemonEntity;
 import com.cobblemon.mod.common.pokemon.Pokemon;
 import me.rufia.fightorflight.effects.FOFEffects;
+import me.rufia.fightorflight.utils.FOFAbilityKillBonus;
 import me.rufia.fightorflight.utils.FOFMobKillExp;
+import me.rufia.fightorflight.utils.PokemonUtils;
 import net.minecraft.core.Holder;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
@@ -28,6 +30,9 @@ public abstract class LivingEntityMixin {
 
     @Unique
     private final Set<Pokemon> fof$mobKillDamagers = new LinkedHashSet<>();
+
+    @Unique
+    private boolean fof$lootingOverrideSet = false;
 
     @Shadow
     @Nullable
@@ -70,12 +75,43 @@ public abstract class LivingEntityMixin {
         Pokemon pokemon = attacker.getPokemon();
         if (pokemon != null && pokemon.isPlayerOwned() && !pokemon.isFainted()) {
             fof$mobKillDamagers.add(pokemon);
+            PokemonUtils.setHurtByPlayer(attacker, self);
         }
     }
 
     @Inject(method = "die", at = @At("HEAD"))
     private void fof$awardMobKillExp(DamageSource source, CallbackInfo ci) {
         FOFMobKillExp.onLivingDeath((LivingEntity) (Object) this, source, fof$mobKillDamagers);
+    }
+
+    @Inject(method = "die", at = @At("RETURN"))
+    private void fof$clearMobKillDamagers(DamageSource source, CallbackInfo ci) {
         fof$mobKillDamagers.clear();
+    }
+
+    /**
+     * The Looting level used by the vanilla loot table is read from the attacking entity's equipment, which
+     * leaves the killing Pokemon at 0. Publish the ability Looting level for the duration of this drop roll.
+     */
+    @Inject(method = "dropFromLootTable", at = @At("HEAD"))
+    private void fof$beginAbilityKillLooting(DamageSource source, boolean hitDirectly, CallbackInfo ci) {
+        FOFAbilityKillBonus.clearLootingOverride();
+        fof$lootingOverrideSet = false;
+        LivingEntity self = (LivingEntity) (Object) this;
+        if (self.level().isClientSide) {
+            return;
+        }
+        if (FOFAbilityKillBonus.dropBonusEnabled() && FOFAbilityKillBonus.hasQualifyingDamager(fof$mobKillDamagers)) {
+            FOFAbilityKillBonus.setLootingOverride(FOFAbilityKillBonus.lootingLevel());
+            fof$lootingOverrideSet = true;
+        }
+    }
+
+    @Inject(method = "dropFromLootTable", at = @At("RETURN"))
+    private void fof$endAbilityKillLooting(DamageSource source, boolean hitDirectly, CallbackInfo ci) {
+        if (fof$lootingOverrideSet) {
+            FOFAbilityKillBonus.clearLootingOverride();
+            fof$lootingOverrideSet = false;
+        }
     }
 }

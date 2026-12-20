@@ -143,4 +143,8 @@ public interface PokemonInterface {
 
     default void tickCharge() {
     }
+
+    default boolean hasDropChanceBoost() {
+        return false;
+    }
 }
